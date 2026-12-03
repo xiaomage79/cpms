@@ -64,6 +64,8 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.LoginRequiredMiddleware",
     "edition.middleware.EditionContextMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    # 试用期到期锁定（V3.6）：放在版本门禁之前，锁定优先于能力裁剪
+    "core.middleware.TrialLockMiddleware",
     # 门禁在 messages 之后：页面被拦时要能给用户一条提示（V3.4）
     "edition.middleware.EditionGateMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",

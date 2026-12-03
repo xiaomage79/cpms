@@ -39,5 +39,7 @@ fi
 python manage.py migrate --noinput
 python manage.py ensure_admin
 python manage.py seed_docs
+# 试用期起点落在数据卷（/app/data/install.json），删库不重置、删卷才重新装机
+python manage.py trial_init
 
 exec python -m waitress --host=0.0.0.0 --port="$PORT" --threads=4 cpms.wsgi:application

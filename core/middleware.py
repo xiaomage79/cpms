@@ -1,5 +1,10 @@
-"""中间件：操作日志自动留痕。"""
+"""中间件：操作日志自动留痕、试用期到期锁定。"""
+from django.contrib import messages
+from django.http import HttpResponse
+from django.shortcuts import redirect
+
 from .models import OperationLog
+from .services import trial as trial_service
 
 # 路径首段 → 模块名
 MODULE_MAP = {
@@ -17,6 +22,51 @@ MODULE_MAP = {
 }
 
 ACTION_MAP = {"POST": "create", "PUT": "update", "DELETE": "delete"}
+
+# 锁站放行：登录、锁定说明页、授权导入、静态与媒体、健康检查
+LOCK_ALLOW_PREFIXES = (
+    "/login/", "/logout/", "/license/", "/static/", "/media/",
+    "/favicon", "/healthz", "/admin/login/",
+)
+LOCK_DOWNLOAD_SUFFIXES = (".zip", ".pdf", ".docx", ".xlsx")
+LOCK_MESSAGE = "试用期已结束，请导入授权码后继续使用。"
+
+
+class TrialLockMiddleware:
+    """试用期到期后全站锁定（V3.6）。
+
+    只放行登录、锁定页、授权导入与静态资源；下载类直接 403，避免拿到半成品文件。
+    开发版不参与锁定（内部环境），由 ``trial.state()`` 判定。
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        user = getattr(request, "user", None)
+        if user is None or not user.is_authenticated:
+            return self.get_response(request)
+        try:
+            info = trial_service.state()
+        except Exception:  # 试用判定异常不得把系统锁死
+            return self.get_response(request)
+        request.trial_state = info
+        if not info.get("locked"):
+            return self.get_response(request)
+
+        path = request.path_info or "/"
+        if path.startswith(LOCK_ALLOW_PREFIXES):
+            return self.get_response(request)
+        if path.lower().endswith(LOCK_DOWNLOAD_SUFFIXES):
+            return HttpResponse(
+                "试用期已结束，导出功能已停用；导入授权码后恢复。",
+                status=403, content_type="text/plain; charset=utf-8",
+            )
+        if not request.session.get("trial_lock_notified"):
+            messages.warning(request, LOCK_MESSAGE)
+            request.session["trial_lock_notified"] = True
+        return redirect("license_lock")
+
 
 
 class OperationLogMiddleware:

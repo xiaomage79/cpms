@@ -60,7 +60,15 @@
       </div>
     </header>
 
-    {% if license_notice %}
+    {% if trial %}
+      {% if trial.locked %}
+        <div class="msg msg-error" style="margin:10px 14px 0">试用期已于 {{ trial.expire_at }} 结束，功能已锁定；请前往 <a class="link" href="{% url 'license_lock' %}">授权页</a> 导入授权码。</div>
+      {% elif trial.in_trial %}
+        <div class="msg msg-warn" style="margin:10px 14px 0">试用期剩余 <strong>{{ trial.days_left }}</strong> 天（至 {{ trial.expire_at }}），到期后需导入授权码。<a class="link" href="{% url 'license_machine' %}">授权导入</a></div>
+      {% elif trial.licensed and trial.license_expire %}
+        <div class="msg msg-info" style="margin:10px 14px 0">已授权，有效期至 {{ trial.license_expire }}。</div>
+      {% endif %}
+    {% elif license_notice %}
       <div class="msg msg-warn" style="margin:10px 14px 0">{{ license_notice }}{% if license_machine_code %} 本机机器码：<code>{{ license_machine_code }}</code>{% endif %}</div>
     {% endif %}
 

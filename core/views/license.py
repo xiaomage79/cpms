@@ -14,6 +14,13 @@ from ..permissions import admin_required
 from ..services import license as svc
 from edition.capabilities import has
 
+# 授权咨询方式（锁定页与授权页共用）
+CONTACT = {
+    "phone": "18049876995",
+    "wechat": "18049876995",
+    "email": "18049876995@163.com",
+}
+
 
 def _log(request, action, target, detail=""):
     from ..models import OperationLog
@@ -56,8 +63,33 @@ def license_machine(request):
                 },
             )
             _log(request, "license_import", key, f"导入 {row.get_edition_display()} 授权")
+            request.session.pop("trial_lock_notified", None)
             messages.success(request, "授权校验通过，已导入台账")
             ctx["status"] = svc.status()
         except (ValueError, svc.LicenseError) as exc:
             messages.error(request, f"导入失败：{exc}")
     return render(request, "license/machine.html", ctx)
+
+
+def license_lock(request):
+    """试用期到期后的锁定说明页（V3.6）。
+
+    任何登录用户都能看到状态与机器码；仅管理员能直接进入授权导入。
+    导入成功后清掉提示标记，下一次请求即恢复全站可用。
+    """
+    from ..services import trial as trial_service
+
+    info = trial_service.state()
+    if not info["locked"]:
+        return redirect("dashboard")
+    user = request.user
+    can_import = has("license_import") and (
+        getattr(user, "is_superuser", False) or getattr(user, "role", "") == "admin"
+    )
+    ctx = {
+        "trial": info,
+        "machine_code": svc.machine_code(),
+        "can_import": can_import,
+        "contact": CONTACT,
+    }
+    return render(request, "license/lock.html", ctx)

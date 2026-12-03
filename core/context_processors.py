@@ -18,18 +18,26 @@ def site_context(request):
     user = getattr(request, "user", None)
     edition = current_edition()
 
-    # 授权状态提示（只校验不拦截；dev 内部环境不提示）
+    # 试用期与授权：trial 已含授权结论，命中即不再单独查一次授权（避免每请求两次校验）
     license_notice = ""
     license_machine_code = ""
+    trial = getattr(request, "trial_state", None)
     if user and getattr(user, "is_authenticated", False) and edition != "dev":
-        try:
-            from .services import license as license_service
-            state = license_service.status()
-            license_machine_code = state["machine_code"]
-            if state["state"] != "licensed":
-                license_notice = state.get("message") or "尚未导入有效授权码"
-        except Exception:
-            pass
+        if trial is None:
+            try:
+                from .services import trial as trial_service
+                trial = trial_service.state(edition)
+            except Exception:
+                trial = None
+        if trial is None:  # 试用判定异常时退回旧提示口径，不影响使用
+            try:
+                from .services import license as license_service
+                state = license_service.status()
+                license_machine_code = state["machine_code"]
+                if state["state"] != "licensed":
+                    license_notice = state.get("message") or "尚未导入有效授权码"
+            except Exception:
+                pass
 
     return {
         "site_name": system_name,
@@ -45,4 +53,5 @@ def site_context(request):
         "edition_options": [(c, LABELS[c], c == edition) for c in VALID_EDITIONS],
         "license_notice": license_notice,
         "license_machine_code": license_machine_code,
+        "trial": trial,
     }

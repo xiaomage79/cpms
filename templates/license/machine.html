@@ -11,6 +11,10 @@
   {% else %}
   <p><span class="badge badge-warn">未授权</span> {{ status.message }}</p>
   {% endif %}
+  {% if trial and not trial.licensed %}
+  <p class="muted small">试用期：{{ trial.started_at }} 至 {{ trial.expire_at }}，剩余 {{ trial.days_left }} 天；
+    到期后系统锁定，导入授权码即可恢复。</p>
+  {% endif %}
 </div>
 
 <div class="card tight" style="margin-top:12px">
@@ -19,6 +23,6 @@
     <div class="form-row"><label>完整授权码</label><textarea name="token" rows="5" required style="width:100%;box-sizing:border-box;font-family:monospace;font-size:12px" placeholder="粘贴签发端提供的完整令牌"></textarea></div>
     <div class="actions"><button class="btn btn-primary" type="submit">校验并导入</button></div>
   </form>
-  <p class="muted small">导入时依次校验签名、机器码与有效期。授权只作状态提示，不锁定系统功能。</p>
+  <p class="muted small">导入时依次校验签名、机器码、版本与有效期。基础版与专业版均为 {{ trial.trial_days }} 天试用，到期后全站锁定（只保留登录、本页与静态资源）。</p>
 </div>
 {% endblock %}

@@ -1,6 +1,6 @@
 [project]
 name = "cpms"
-version = "3.4.0"
+version = "3.5.0"
 description = "网络安全等级保护管理系统（基础版）"
 readme = "README.md"
 requires-python = ">=3.12"

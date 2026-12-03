@@ -100,6 +100,7 @@ urlpatterns = [
 
     # 授权导入（base / pro 均开放）
     path("license/machine/", v.license_machine, name="license_machine"),
+    path("license/lock/", v.license_lock, name="license_lock"),
 
     # 版本信息
     path("edition/", v.edition_info, name="edition_info"),

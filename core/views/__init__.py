@@ -24,7 +24,7 @@ from .info import (
     standard_delete, standard_document, standard_document_delete, standard_form,
     standard_list,
 )
-from .license import license_machine
+from .license import license_lock, license_machine
 from .org import (
     system_delete, system_detail, system_form, system_list,
     unit_delete, unit_detail, unit_form, unit_import, unit_list, unit_template,
@@ -52,5 +52,6 @@ __all__ = [
     "law_list", "law_form", "law_delete", "law_document", "law_document_delete",
     "standard_list", "standard_form", "standard_delete",
     "standard_document", "standard_document_delete",
+    "license_lock",
     "license_machine",
 ]

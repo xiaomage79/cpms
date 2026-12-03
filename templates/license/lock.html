@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}试用期已结束 · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<strong>授权</strong> / 试用期已结束{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-head"><h1>试用期已结束</h1></div>
+  <p class="muted">
+    本系统自 <strong>{{ trial.started_at }}</strong> 首次启动，试用期 {{ trial.trial_days }} 天，
+    已于 <strong>{{ trial.expire_at }}</strong> 到期。数据完整保留，导入授权码后立即恢复全部功能。
+  </p>
+  <table class="table" style="max-width:560px">
+    <tr><th style="width:140px">首次启动</th><td>{{ trial.started_at }}</td></tr>
+    <tr><th>试用天数</th><td>{{ trial.trial_days }} 天</td></tr>
+    <tr><th>到期日期</th><td>{{ trial.expire_at }}</td></tr>
+    <tr><th>当前版本</th><td>{{ edition_label }}</td></tr>
+    <tr><th>本机机器码</th><td><code>{{ machine_code }}</code></td></tr>
+  </table>
+</div>
+
+<div class="card tight" style="margin-top:12px">
+  <h2>申请授权码</h2>
+  <p class="muted small">把上面的<strong>机器码</strong>连同单位名称、使用版本（基础版 / 专业版）发给作者，收到授权码后在「授权导入」粘贴即可。</p>
+  <table class="table" style="max-width:560px">
+    <tr><th style="width:100px">电话</th><td>{{ contact.phone }}</td></tr>
+    <tr><th>微信</th><td>{{ contact.wechat }}</td></tr>
+    <tr><th>邮箱</th><td>{{ contact.email }}</td></tr>
+  </table>
+  {% if can_import %}
+  <div class="actions" style="margin-top:10px">
+    <a class="btn btn-primary" href="{% url 'license_machine' %}">前往导入授权码</a>
+  </div>
+  {% else %}
+  <p class="muted small" style="margin-top:10px">请联系系统管理员导入授权码。</p>
+  {% endif %}
+</div>
+{% endblock %}
