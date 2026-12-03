@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}工作台 · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<strong>工作台</strong>{% endblock %}
+{% block content %}
+<h1>工作台</h1>
+<p class="muted small" style="margin-top:-6px">
+  {% if std %}当前标准：{{ std.std_no }} {{ std.name }}{% else %}尚未初始化条款库{% endif %}
+  ｜ 数据截至 {{ today }}
+</p>
+
+<div class="kpis">
+  <div class="kpi"><div class="k">测评任务</div><div class="v">{{ stats.assessments }}<small>个</small></div>
+    <div class="small muted">进行中 {{ stats.running }}</div></div>
+  <div class="kpi"><div class="k">条款判定进度</div><div class="v">{{ judge_percent }}<small>%</small></div>
+    <div class="small muted">{{ stats.items_judged }} / {{ stats.items_total }} 项</div></div>
+  <div class="kpi"><div class="k">未关闭差距</div><div class="v">{{ stats.gaps_open }}<small>项</small></div>
+    <div class="small muted">高风险 {{ stats.gaps_high }}</div></div>
+  <div class="kpi"><div class="k">单位 / 定级对象</div><div class="v">{{ stats.units }} / {{ stats.systems }}</div>
+    <div class="small muted">证据 {{ stats.evidences }} 份</div></div>
+</div>
+
+<div class="split">
+  <div class="card">
+    <div class="card-head">
+      <h2>最近测评任务</h2>
+      <a class="btn btn-sm" href="{% url 'assessment_add' %}">新建任务</a>
+    </div>
+    {% if recent_rows %}
+    <div class="table-wrap">
+    <table class="table">
+      <thead><tr>
+        <th>任务编号</th><th>定级对象</th><th>等级</th><th>判定进度</th><th class="num">得分率</th><th>状态</th><th></th>
+      </tr></thead>
+      <tbody>
+      {% for r in recent_rows %}
+        <tr>
+          <td class="mono">{{ r.obj.code }}</td>
+          <td>{{ r.obj.system.name }}<div class="small muted">{{ r.obj.system.unit.name }}</div></td>
+          <td>{{ r.obj.level }} 级</td>
+          <td style="min-width:130px">
+            <div class="small muted">{{ r.judged }} / {{ r.total }}</div>
+            <div class="progress"><i style="width:{{ r.percent }}%"></i></div>
+          </td>
+          <td class="num">{{ r.score }}</td>
+          <td><span class="badge badge-info">{{ r.obj.status_label }}</span></td>
+          <td><a class="btn btn-sm" href="{% url 'assessment_detail' r.obj.pk %}">查看</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+      <div class="empty">还没有测评任务。先建单位与定级对象，再新建任务。</div>
+    {% endif %}
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>差距风险分布</h2>
+      <table class="table">
+        <tr><td>高风险</td><td class="num"><span class="badge badge-bad">{{ risk_map.high|default:0 }}</span></td></tr>
+        <tr><td>中风险</td><td class="num"><span class="badge badge-warn">{{ risk_map.medium|default:0 }}</span></td></tr>
+        <tr><td>低风险</td><td class="num"><span class="badge badge-na">{{ risk_map.low|default:0 }}</span></td></tr>
+      </table>
+      <a class="btn btn-sm" href="{% url 'gap_list' %}?status=open">查看未关闭差距</a>
+    </div>
+
+    <div class="card">
+      <h2>各类判定进度</h2>
+      <table class="table">
+        <thead><tr><th>安全类</th><th class="num">已判定</th><th style="width:38%">进度</th></tr></thead>
+        <tbody>
+        {% for c in by_class %}
+          <tr>
+            <td>{{ c.sec_class__code }} {{ c.sec_class__name }}</td>
+            <td class="num">{{ c.judged }} / {{ c.total }}</td>
+            <td><div class="progress"><i style="width:{% widthratio c.judged c.total 100 %}%"></i></div></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="3" class="empty">条款库为空</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

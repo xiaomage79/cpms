@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}测评任务 · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<strong>工作台</strong> / 测评任务{% endblock %}
+{% block content %}
+<div class="card-head">
+  <h1>测评任务</h1>
+  <a class="btn btn-primary" href="{% url 'assessment_add' %}">+ 新建任务</a>
+</div>
+<form class="filters" method="get">
+  <div class="form-row grow">
+    <label>搜索</label>
+    <input type="text" name="q" value="{{ q }}" placeholder="任务编号 / 系统名称">
+  </div>
+  <div class="form-row">
+    <label>状态</label>
+    <select name="status" onchange="this.form.submit()">
+      <option value="">全部</option>
+      {% for value, label in status_choices %}
+        <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button class="btn" type="submit">查询</button>
+</form>
+
+<div class="card tight">
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr>
+      <th>任务编号</th><th>定级对象</th><th>等级</th><th>类型</th>
+      <th style="width:150px">判定进度</th><th class="num">得分率</th><th>结论</th><th>状态</th><th>操作</th>
+    </tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td class="mono">{{ r.obj.code }}</td>
+        <td><a href="{% url 'assessment_detail' r.obj.pk %}">{{ r.obj.system.name }}</a>
+          <div class="small muted">{{ r.obj.system.unit.name }}</div></td>
+        <td>{{ r.obj.level }} 级</td>
+        <td class="small">{{ r.obj.get_assess_type_display }}</td>
+        <td>
+          <div class="small muted">{{ r.judged }} / {{ r.total }}</div>
+          <div class="progress"><i style="width:{{ r.progress }}%"></i></div>
+        </td>
+        <td class="num">{{ r.score }}</td>
+        <td>{% if r.obj.conclusion %}<span class="badge badge-info">{{ r.obj.conclusion_label }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td><span class="badge badge-na">{{ r.obj.status_label }}</span></td>
+        <td class="actions">
+          <a class="btn btn-sm btn-primary" href="{% url 'fill' r.obj.pk %}">填报</a>
+          <a class="btn btn-sm" href="{% url 'assessment_detail' r.obj.pk %}">概览</a>
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="9" class="empty">暂无测评任务</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

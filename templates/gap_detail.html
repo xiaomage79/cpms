@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}{{ obj.gap_no }} · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'gap_list' %}">差距清单</a> / {{ obj.gap_no }}{% endblock %}
+{% block content %}
+<div class="card-head">
+  <div>
+    <h1 style="margin-bottom:2px"><span class="mono">{{ obj.gap_no }}</span></h1>
+    <div class="muted small">
+      {{ obj.assessment.code }} ｜ {{ obj.assess_item.item.code }} {{ obj.assess_item.item.title|truncatechars:50 }}
+    </div>
+  </div>
+  <div class="actions">
+    {% if obj.status not in 'verified,waived' %}
+      {% if user.is_reviewer %}
+      <form method="post" action="{% url 'gap_close' obj.pk %}">
+        {% csrf_token %}
+        <button class="btn btn-primary" type="submit">复核关闭</button>
+      </form>
+      {% endif %}
+    {% endif %}
+    <a class="btn" href="{% url 'fill' obj.assessment_id %}?row={{ obj.assess_item_id }}">回到填报</a>
+  </div>
+</div>
+
+<div class="split">
+  <div class="card">
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-row">
+        <label>差距描述</label>
+        <textarea name="description" rows="4">{{ obj.description }}</textarea>
+      </div>
+      <div class="form-row">
+        <label>整改建议</label>
+        <textarea name="suggestion" rows="4">{{ obj.suggestion }}</textarea>
+      </div>
+      <div class="form-grid">
+        <div class="form-row">
+          <label>责任单位</label>
+          <select name="owner_unit">
+            <option value="">未指定</option>
+            {% for u in units %}
+              <option value="{{ u.pk }}" {% if obj.owner_unit_id == u.pk %}selected{% endif %}>{{ u.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-row">
+          <label>责任人</label>
+          <input type="text" name="owner_name" value="{{ obj.owner_name }}" maxlength="100">
+        </div>
+        <div class="form-row">
+          <label>计划完成日期</label>
+          <input type="date" name="plan_date" value="{{ obj.plan_date|date:'Y-m-d' }}">
+        </div>
+        <div class="form-row">
+          <label>状态</label>
+          <select name="status">
+            <option value="pending" {% if obj.status == 'pending' %}selected{% endif %}>待整改</option>
+            <option value="doing" {% if obj.status == 'doing' %}selected{% endif %}>整改中</option>
+            <option value="done" {% if obj.status == 'done' %}selected{% endif %}>已整改（待复核）</option>
+            <option value="to_review" {% if obj.status == 'to_review' %}selected{% endif %}>待复核（判定已改，等复核员确认）</option>
+            {% if user.is_reviewer %}
+              <option value="verified" {% if obj.status == 'verified' %}selected{% endif %}>已复核（关闭）</option>
+              <option value="waived" {% if obj.status == 'waived' %}selected{% endif %}>不整改</option>
+            {% endif %}
+          </select>
+        </div>
+        <div class="form-row">
+          <label>整改佐证证据</label>
+          <select name="close_evidence">
+            <option value="">未关联</option>
+            {% for e in evidences %}
+              <option value="{{ e.pk }}" {% if obj.close_evidence_id == e.pk %}selected{% endif %}>{{ e.evidence_no }} {{ e.name|truncatechars:24 }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-row">
+          <label>不整改理由（标记不整改时必填）</label>
+          <input type="text" name="waive_reason" value="{{ obj.waive_reason }}" maxlength="300">
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary" type="submit">保存</button>
+        <a class="btn" href="{% url 'gap_list' %}">返回清单</a>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>差距信息</h2>
+    <table class="table">
+      <tr><td class="muted" style="width:38%">风险等级</td>
+        <td>{% if obj.risk_level == 'high' %}<span class="badge badge-bad">高</span>
+            {% elif obj.risk_level == 'medium' %}<span class="badge badge-warn">中</span>
+            {% else %}<span class="badge badge-na">低</span>{% endif %}</td></tr>
+      <tr><td class="muted">来源</td><td>{% if obj.source == 'auto' %}判定自动生成{% else %}手工补录{% endif %}</td></tr>
+      <tr><td class="muted">状态</td><td>{{ obj.status_label }}</td></tr>
+      <tr><td class="muted">评定依据</td><td>该项判定：{{ obj.assess_item.result_label }}
+        （{{ obj.assess_item.item.importance_label }}项）</td></tr>
+      <tr><td class="muted">创建时间</td><td class="small">{{ obj.created_at|date:"Y-m-d H:i" }}</td></tr>
+      {% if obj.verified_by %}
+        <tr><td class="muted">复核人</td><td>{{ obj.verified_by.display_name }}
+          <div class="small muted">{{ obj.verified_at|date:"Y-m-d H:i" }}</div></td></tr>
+      {% endif %}
+      {% if obj.closed_at %}
+        <tr><td class="muted">关闭时间</td><td class="small">{{ obj.closed_at|date:"Y-m-d H:i" }}</td></tr>
+      {% endif %}
+    </table>
+
+    {% if obj.assess_item.gap_desc %}
+      <h3 style="margin-top:16px">填报时的差距说明</h3>
+      <div class="quote">{{ obj.assess_item.gap_desc|linebreaksbr }}</div>
+    {% endif %}
+    {% if obj.assess_item.measure_text %}
+      <h3 style="margin-top:16px">现状措施</h3>
+      <div class="quote">{{ obj.assess_item.measure_text|linebreaksbr|truncatechars:400 }}</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

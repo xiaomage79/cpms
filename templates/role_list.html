@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}角色管理 · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<strong>系统管理</strong> / 角色管理{% endblock %}
+{% block content %}
+<div class="card-head">
+  <div>
+    <h1>角色管理</h1>
+    <div class="muted small">固定三个角色，不可自定义。等保要求填报与复核分离，角色一旦可自由增删，这条规则就会变成配置出来的漏洞。</div>
+  </div>
+  <div class="actions">
+    <a class="btn" href="{% url 'user_list' %}">用户管理</a>
+  </div>
+</div>
+
+<div class="kpis">
+  <div class="kpi"><div class="k">账号总数</div><div class="v">{{ total_users }}</div></div>
+  <div class="kpi"><div class="k">角色数量</div><div class="v">{{ cards|length }}</div></div>
+  <div class="kpi"><div class="k">锁定账号</div><div class="v">{{ locked }}</div></div>
+</div>
+
+<div class="role-grid">
+  {% for c in cards %}
+  <div class="card role-card">
+    <div class="card-head" style="margin-bottom:8px">
+      <div>
+        <h2 style="margin:0">{{ c.title }}</h2>
+        <div class="small muted mono">{{ c.code }}</div>
+      </div>
+      <span class="badge badge-ok">{{ c.user_count }} 个账号</span>
+    </div>
+
+    <dl class="kv">
+      <dt>数据范围</dt><dd>{{ c.scope }}</dd>
+      <dt>职责</dt><dd>{{ c.duty }}</dd>
+      <dt>关键约束</dt><dd>{{ c.limits }}</dd>
+      <dt>可见菜单</dt><dd>
+        {% for m in c.menus %}<span class="tag">{{ m }}</span>{% empty %}<span class="muted">—</span>{% endfor %}
+      </dd>
+    </dl>
+
+    <div class="actions" style="margin-top:10px">
+      <a class="btn btn-sm" href="{% url 'user_list' %}?role={{ c.code }}">查看该角色用户</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="hint muted small" style="margin-top:14px">
+  三权分立的口径：测评员不能复核自己填报的项，复核员不能改判定与措施文字，管理员两者都可做但复核他人填报项时会记为管理员复核。
+  角色的权限矩阵写在 <span class="mono">core/permissions.py</span> 与 <span class="mono">core/context_processors.py</span>，改动需走开发流程。
+</div>
+{% endblock %}

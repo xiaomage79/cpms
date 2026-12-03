@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}{{ obj.name }} · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'system_list' %}">定级对象</a> / {{ obj.name }}{% endblock %}
+{% block content %}
+<div class="card-head">
+  <div>
+    <h1 style="margin-bottom:2px">{{ obj.name }}</h1>
+    <div class="muted small">{{ obj.unit.name }}{% if obj.app %} ｜ {{ obj.app.name }}{% endif %} ｜ {{ obj.code }} ｜ {{ obj.level_label }}</div>
+  </div>
+  <div class="actions">
+    <a class="btn" href="{% url 'system_edit' obj.pk %}">编辑</a>
+    {% if caps.filing_manage %}<a class="btn" href="{% url 'filing_board' %}?system={{ obj.pk }}">备案材料</a>{% endif %}
+    <a class="btn btn-primary" href="{% url 'assessment_add' %}">发起测评</a>
+  </div>
+</div>
+
+<div class="split">
+  <div class="card">
+    <h2>测评任务</h2>
+    <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>编号</th><th>类型</th><th>等级</th><th class="num">项数</th><th class="num">得分率</th><th>结论</th><th>状态</th><th></th></tr></thead>
+      <tbody>
+      {% for a in assessments %}
+        <tr>
+          <td class="mono">{{ a.code }}</td>
+          <td>{{ a.get_assess_type_display }}</td>
+          <td>{{ a.level }}</td>
+          <td class="num">{{ a.total_items }}</td>
+          <td class="num">{{ a.score_percent|default:"—" }}{% if a.score_rate is not None %}%{% endif %}</td>
+          <td>{% if a.conclusion %}<span class="badge badge-info">{{ a.conclusion_label }}</span>{% else %}—{% endif %}</td>
+          <td>{{ a.status_label }}</td>
+          <td><a class="btn btn-sm" href="{% url 'assessment_detail' a.pk %}">查看</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8" class="empty">尚无测评任务</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>基本信息</h2>
+    <table class="table">
+      <tr><td class="muted" style="width:40%">所属应用</td>
+        <td>{% if obj.app %}{{ obj.app.name }} <span class="small muted mono">{{ obj.app.code }}</span>{% else %}<span class="badge badge-warn">未挂应用</span>{% endif %}</td></tr>
+      <tr><td class="muted" style="width:40%">备案证明编号</td><td class="mono">{{ obj.filing_no|default:"—" }}</td></tr>
+      <tr><td class="muted">行业 / 主管部门</td><td>{{ obj.industry|default:"—" }} / {{ obj.supervisor|default:"—" }}</td></tr>
+      <tr><td class="muted">网络性质</td><td>{{ obj.get_net_type_display }}</td></tr>
+      <tr><td class="muted">扩展要求</td><td>{% for e in obj.ext_list %}<span class="tag">{{ e }}</span>{% empty %}通用{% endfor %}</td></tr>
+      <tr><td class="muted">负责人</td><td>{{ obj.owner|default:"—" }} {{ obj.owner_phone }}</td></tr>
+      <tr><td class="muted">定级 / 备案日期</td><td>{{ obj.graded_at|date:"Y-m-d"|default:"—" }} / {{ obj.filed_at|date:"Y-m-d"|default:"—" }}</td></tr>
+      <tr><td class="muted">测评周期</td><td>{{ obj.assess_cycle }} 个月</td></tr>
+      <tr><td class="muted">下次测评到期</td><td>
+        {{ obj.next_assess_due|default:"—" }}
+        {% if obj.due_state == 'expired' %}<span class="badge badge-bad">已超期</span>
+        {% elif obj.due_state == 'soon' %}<span class="badge badge-warn">即将到期</span>{% endif %}
+      </td></tr>
+      <tr><td class="muted">运行状态</td><td>{{ obj.get_status_display }}</td></tr>
+    </table>
+    {% if obj.description %}
+      <div class="quote" style="margin-top:10px">{{ obj.description|linebreaksbr }}</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

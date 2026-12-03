@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}手工补录差距 · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'gap_list' %}">差距清单</a> / 手工补录{% endblock %}
+{% block content %}
+<h1>手工补录差距</h1>
+<p class="muted small">手工差距不随判定自动变化；自动差距由系统维护，请不要重复录入。</p>
+
+<form method="post" class="card" style="max-width:900px">
+  {% csrf_token %}
+  <div class="form-row">
+    <label>所属测评任务 <span style="color:#b91c1c">*</span></label>
+    <select name="assessment" required onchange="location.href='{% url 'gap_add' %}?assessment='+this.value">
+      <option value="">请选择</option>
+      {% for a in assessments %}
+        <option value="{{ a.pk }}" {% if assessment and assessment.pk == a.pk %}selected{% endif %}>{{ a.code }} · {{ a.system.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-row">
+    <label>关联测评项 <span style="color:#b91c1c">*</span></label>
+    <select name="assess_item" required>
+      <option value="">请选择</option>
+      {% for r in rows %}
+        <option value="{{ r.pk }}" {% if row_id == r.pk|stringformat:"s" %}selected{% endif %}>{{ r.item.code }} · {{ r.item.title|truncatechars:50 }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-grid">
+    <div class="form-row">
+      <label>风险等级</label>
+      <select name="risk_level">
+        <option value="high">高</option>
+        <option value="medium" selected>中</option>
+        <option value="low">低</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label>责任人</label>
+      <input type="text" name="owner_name" maxlength="100">
+    </div>
+    <div class="form-row">
+      <label>计划完成日期</label>
+      <input type="date" name="plan_date">
+    </div>
+  </div>
+  <div class="form-row">
+    <label>差距描述</label>
+    <textarea name="description" rows="3"></textarea>
+  </div>
+  <div class="form-row">
+    <label>整改建议</label>
+    <textarea name="suggestion" rows="3"></textarea>
+  </div>
+  <div class="actions">
+    <button class="btn btn-primary" type="submit">新增</button>
+    <a class="btn" href="{% url 'gap_list' %}">取消</a>
+  </div>
+</form>
+{% endblock %}

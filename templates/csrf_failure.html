@@ -1,0 +1,38 @@
+{% load static %}<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% if auto_redirect %}<meta http-equiv="refresh" content="3;url={{ auto_redirect }}">{% endif %}
+  <title>页面已失效 · {{ site_name }}</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <style>
+    body{background:var(--navy);display:grid;place-items:center;min-height:100vh;margin:0}
+    .card{width:440px;background:#fff;border-radius:14px;padding:30px 30px 26px;box-shadow:0 20px 60px rgba(0,0,0,.28)}
+    .card h1{font-size:18px;margin:0 0 6px}
+    .card p{color:var(--muted);font-size:13.5px;line-height:1.75;margin:0 0 8px}
+    .card .tip{background:#fff8e6;border:1px solid #f3d98b;color:#8a6100;border-radius:8px;
+      padding:10px 12px;font-size:12.5px;line-height:1.7;margin:14px 0 18px}
+    .card code{background:#f4f6f9;border-radius:4px;padding:1px 5px;font-size:12px}
+    .acts{display:flex;gap:10px;flex-wrap:wrap}
+    .acts .btn{flex:1;justify-content:center;min-width:130px}
+    .sub{font-size:12px;color:var(--muted);margin-top:14px;text-align:center}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>页面已失效，请刷新后重试</h1>
+    <p>提交被安全机制拦截：页面上的安全校验码与浏览器中的不一致。</p>
+    <div class="tip">
+      常见原因：登录后使用浏览器「后退」回到旧表单、同一个系统的旧标签页放了很久再提交、或更换了访问地址（<code>127.0.0.1</code> 与 <code>localhost</code> 互不相通）。<br>
+      处理办法：点下面的按钮刷新一次即可，之前填写的内容需要重新提交。
+    </div>
+    <div class="acts">
+      <a class="btn btn-primary" href="{{ back_url }}">{{ back_label }}</a>
+      <a class="btn" href="javascript:location.reload()">重新加载</a>
+    </div>
+    {% if is_login %}<div class="sub">3 秒后自动返回登录页…</div>{% endif %}
+    {% if reason %}<div class="sub">技术信息：{{ reason }}</div>{% endif %}
+  </div>
+</body>
+</html>

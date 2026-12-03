@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}{{ a.code }} · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'assessment_list' %}">测评任务</a> / {{ a.code }}{% endblock %}
+{% block content %}
+<div class="card-head">
+  <div>
+    <h1 style="margin-bottom:2px">{{ a.system.name }} ｜ {{ a.code }}</h1>
+    <div class="muted small">
+      {{ a.system.unit.name }} ｜ {{ a.level }} 级 ｜ {{ a.get_assess_type_display }}
+      {% if a.agency %} ｜ {{ a.agency }}{% endif %} ｜ {{ a.status_label }}
+    </div>
+  </div>
+  <div class="actions">
+    <a class="btn btn-primary" href="{% url 'fill' a.pk %}">进入填报</a>
+    {% if user.is_reviewer %}<a class="btn" href="{% url 'assessment_review' a.pk %}">复核</a>{% endif %}
+    <a class="btn" href="{% url 'assessment_report' a.pk %}">测评报告</a>
+    {% if caps.evidence_package %}<a class="btn" href="{% url 'assessment_evidence_zip' a.pk %}">导出证据包</a>{% endif %}
+    <a class="btn" href="{% url 'assessment_compare' a.pk %}">复测对比</a>
+    {% if user.is_admin %}<a class="btn" href="{% url 'assessment_members' a.pk %}">成员</a>{% endif %}
+  </div>
+</div>
+
+<div class="kpis">
+  <div class="kpi"><div class="k">综合得分率</div><div class="v">{{ score }}</div>
+    <div class="small muted">结论：{{ a.conclusion_label }}{% if data.key_veto %}（关键项一票否决）{% endif %}</div></div>
+  <div class="kpi"><div class="k">判定进度</div><div class="v">{{ progress.percent }}<small>%</small></div>
+    <div class="small muted">{{ progress.judged }} / {{ progress.total }} 项</div></div>
+  <div class="kpi"><div class="k">符合 / 部分 / 不符合</div>
+    <div class="v" style="font-size:19px">{{ counts.conform }} / {{ counts.partial }} / {{ counts.nonconform }}</div>
+    <div class="small muted">不适用 {{ counts.na }} ｜ 未判定 {{ counts.unjudged }}</div></div>
+  <div class="kpi"><div class="k">差距</div><div class="v">{{ gap_open }}<small>项未关闭</small></div>
+    <div class="small muted">高风险 {{ gap_high }}</div></div>
+</div>
+
+<div class="split">
+  <div class="card">
+    <div class="card-head"><h2>安全类得分率</h2></div>
+    <div class="table-wrap">
+    <table class="table">
+      <thead><tr>
+        <th>安全类</th><th class="num">适用</th><th class="num">符合</th><th class="num">部分</th>
+        <th class="num">不符合</th><th class="num">有效控制点</th><th class="num">得分率</th><th></th>
+      </tr></thead>
+      <tbody>
+      {% for r in class_rows %}
+        <tr>
+          <td>{{ r.cls.code }} {{ r.cls.name }}
+            {% if r.unfinished %}<span class="badge badge-todo">未完成</span>{% endif %}</td>
+          <td class="num">{{ r.applicable }}</td>
+          <td class="num">{{ r.conform }}</td>
+          <td class="num">{{ r.partial }}</td>
+          <td class="num">{{ r.nonconform }}</td>
+          <td class="num">{{ r.valid_controls }}/{{ r.total_controls }}</td>
+          <td class="num"><strong>{{ r.rate }}</strong></td>
+          <td><a class="btn btn-sm" href="{% url 'fill' a.pk %}?class={{ r.cls.pk }}">填报</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8" class="empty">尚未生成测评项</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% if not progress.total %}
+      <form method="post" action="{% url 'assessment_generate' a.pk %}">
+        {% csrf_token %}
+        <button class="btn btn-primary" type="submit">生成测评项清单</button>
+      </form>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>最新差距</h2>
+      <a class="btn btn-sm" href="{% url 'gap_list' %}?assessment={{ a.pk }}">全部</a>
+    </div>
+    <table class="table">
+      <thead><tr><th>编号</th><th>风险</th><th>状态</th></tr></thead>
+      <tbody>
+      {% for g in gaps %}
+        <tr>
+          <td><a class="mono small" href="{% url 'gap_detail' g.pk %}">{{ g.gap_no }}</a>
+            <div class="small muted">{{ g.assess_item.item.code }}</div></td>
+          <td>
+            {% if g.risk_level == 'high' %}<span class="badge badge-bad">高</span>
+            {% elif g.risk_level == 'medium' %}<span class="badge badge-warn">中</span>
+            {% else %}<span class="badge badge-na">低</span>{% endif %}
+          </td>
+          <td class="small">{{ g.status_label }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="3" class="empty">暂无差距</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+
+    <h3 style="margin-top:18px">任务信息</h3>
+    <table class="table">
+      <tr><td class="muted" style="width:38%">标准版本</td><td>{{ a.std_version.std_no }}</td></tr>
+      <tr><td class="muted">扩展要求</td><td>{{ a.extension_types|default:"通用" }}</td></tr>
+      <tr><td class="muted">起止日期</td><td>{{ a.start_date|date:"Y-m-d"|default:"—" }} ~ {{ a.end_date|date:"Y-m-d"|default:"—" }}</td></tr>
+      <tr><td class="muted">成员</td><td>
+        {% for m in members %}{{ m.user.display_name }}（{% if m.role == 'assessor' %}测评员{% else %}复核员{% endif %}）{% if not forloop.last %}、{% endif %}{% empty %}—{% endfor %}
+      </td></tr>
+    </table>
+    <form method="post" action="{% url 'assessment_recalc' a.pk %}" style="margin-top:8px">
+      {% csrf_token %}
+      <button class="btn btn-sm" type="submit">重新计算得分</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

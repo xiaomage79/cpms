@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}授权导入 · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<strong>系统管理</strong> / 授权导入{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-head"><h1>机器码与授权导入</h1></div>
+  <p class="muted small">本机机器码（提供给签发端）：</p>
+  <p><code style="font-size:15px">{{ machine_code }}</code></p>
+  {% if status.state == "licensed" %}
+  <p><span class="badge badge-ok">已授权</span> 授权类型：{{ status.license.get_edition_display }} · 到期日：{{ status.license.expire_date }}</p>
+  {% else %}
+  <p><span class="badge badge-warn">未授权</span> {{ status.message }}</p>
+  {% endif %}
+</div>
+
+<div class="card tight" style="margin-top:12px">
+  <h2>导入授权码</h2>
+  <form method="post">{% csrf_token %}
+    <div class="form-row"><label>完整授权码</label><textarea name="token" rows="5" required style="width:100%;box-sizing:border-box;font-family:monospace;font-size:12px" placeholder="粘贴签发端提供的完整令牌"></textarea></div>
+    <div class="actions"><button class="btn btn-primary" type="submit">校验并导入</button></div>
+  </form>
+  <p class="muted small">导入时依次校验签名、机器码与有效期。授权只作状态提示，不锁定系统功能。</p>
+</div>
+{% endblock %}

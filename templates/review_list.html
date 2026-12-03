@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}复核 {{ a.code }} · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'assessment_list' %}">测评任务</a> /
+  <a href="{% url 'assessment_detail' a.pk %}">{{ a.code }}</a> / 复核{% endblock %}
+{% block content %}
+<div class="card-head">
+  <div>
+    <h1 style="margin-bottom:2px">复核：{{ a.system.name }}</h1>
+    <div class="muted small">{{ a.code }} ｜ 待复核 {{ counts.submitted }} ｜ 已通过 {{ counts.passed }} ｜
+      已退回 {{ counts.returned }} ｜ 未提交 {{ counts.draft }}</div>
+  </div>
+  <form method="post" action="{% url 'assessment_finish' a.pk %}">
+    {% csrf_token %}
+    <button class="btn btn-primary" type="submit">完成测评</button>
+  </form>
+</div>
+
+<form class="filters" method="get">
+  <div class="form-row">
+    <label>复核状态</label>
+    <select name="state" onchange="this.form.submit()">
+      <option value="submitted" {% if state == 'submitted' %}selected{% endif %}>待复核</option>
+      <option value="returned" {% if state == 'returned' %}selected{% endif %}>已退回</option>
+      <option value="passed" {% if state == 'passed' %}selected{% endif %}>已通过</option>
+      <option value="draft" {% if state == 'draft' %}selected{% endif %}>未提交</option>
+      <option value="all" {% if state == 'all' %}selected{% endif %}>全部</option>
+    </select>
+  </div>
+</form>
+
+{% for r in rows %}
+<div class="card">
+  <div class="card-head">
+    <div>
+      <h3 style="margin:0">
+        <span class="mono">{{ r.item.code }}</span> {{ r.item.title }}
+        {% if r.result == 'conform' %}<span class="badge badge-ok">符合</span>
+        {% elif r.result == 'partial' %}<span class="badge badge-warn">部分符合</span>
+        {% elif r.result == 'nonconform' %}<span class="badge badge-bad">不符合</span>
+        {% elif r.result == 'na' %}<span class="badge badge-na">不适用</span>
+        {% else %}<span class="badge badge-todo">未判定</span>{% endif %}
+      </h3>
+      <div class="small muted">{{ r.sec_class.code }} {{ r.sec_class.name }} › {{ r.control.code }} {{ r.control.name }}
+        ｜ 填报人 {{ r.filled_by.display_name|default:"—" }}
+        ｜ {{ r.filled_at|date:"Y-m-d H:i"|default:"—" }}</div>
+    </div>
+    <span class="badge badge-info">{{ r.review_state_label }}</span>
+  </div>
+
+  <div class="split">
+    <div>
+      <div class="quote">{{ r.item.requirement|truncatechars:220 }}</div>
+      <h4 style="margin:12px 0 6px">安全措施</h4>
+      <div class="small">{{ r.measure_text|linebreaksbr|default:"（空）" }}</div>
+      {% if r.evidence_desc %}
+        <h4 style="margin:12px 0 6px">证据说明</h4>
+        <div class="small">{{ r.evidence_desc|linebreaksbr }}</div>
+      {% endif %}
+      {% if r.evidence_links.all %}
+        <h4 style="margin:12px 0 6px">关联证据</h4>
+        {% for l in r.evidence_links.all %}
+          <div class="ev-card"><span class="no">{{ l.evidence.evidence_no }}</span> {{ l.evidence.name }}
+            <span class="sub">附件 {{ l.evidence.file_count }} 个</span></div>
+        {% endfor %}
+      {% endif %}
+      {% if r.gap_desc %}
+        <h4 style="margin:12px 0 6px">差距</h4>
+        <div class="small">{{ r.gap_desc|linebreaksbr }}</div>
+      {% endif %}
+    </div>
+
+    <div>
+      {% if r.review_state == 'submitted' %}
+      <form method="post" action="{% url 'review_row' a.pk r.pk %}">
+        {% csrf_token %}
+        <div class="form-row">
+          <label>复核意见</label>
+          <textarea name="note" rows="3" placeholder="通过可留空；退回必须说明问题"></textarea>
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" type="submit" name="action" value="pass">通过</button>
+          <button class="btn btn-danger" type="submit" name="action" value="return">退回修改</button>
+        </div>
+      </form>
+      {% else %}
+        {% if r.review_note %}<div class="quote small">复核意见：{{ r.review_note }}</div>
+        {% else %}<p class="small muted">尚未提交复核</p>{% endif %}
+        {% if r.reviewed_by %}<p class="small muted">复核人 {{ r.reviewed_by.display_name }} · {{ r.reviewed_at|date:"Y-m-d H:i" }}</p>{% endif %}
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% empty %}
+  <div class="card empty">该状态下没有测评项</div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}条款库 · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<strong>基础数据</strong> / 条款库{% endblock %}
+{% block content %}
+<div class="card-head">
+  <div>
+    <h1 style="margin-bottom:2px">条款库</h1>
+    <div class="muted small">
+      {% if std %}{{ std.std_no }} {{ std.name }}（{{ std.get_status_display }}）{% else %}未初始化{% endif %}
+      ｜ 当前等级 {{ level }} 级共 {{ total_items }} 项 ｜ 权重合计 {{ total_weight }}
+    </div>
+  </div>
+  <div class="actions">
+    <form method="get" style="display:flex;gap:6px;align-items:center">
+      <label class="small muted">等级</label>
+      <select name="level" onchange="this.form.submit()" style="padding:5px 8px">
+        {% for opt in level_options %}
+        <option value="{{ opt.code }}" {% if opt.code == level %}selected{% endif %}>{{ opt.code }} 级（{{ opt.count }} 项）</option>
+        {% endfor %}
+      </select>
+    </form>
+    {% if caps.clause_admin %}
+    <a class="btn" href="{% url 'item_import_template' %}">下载导入模板</a>
+    <a class="btn btn-primary" href="{% url 'catalog_item_import' %}">导入条款</a>
+    {% else %}
+    <span class="muted small">条款维护（权重、导入）为专业版能力；当前可浏览与使用全部等级条款</span>
+    {% endif %}
+  </div>
+</div>
+
+<div class="split">
+  <div class="card">
+    <div class="card-head"><h2>安全类与测评项</h2></div>
+    <div class="table-wrap">
+    <table class="table">
+      <thead><tr>
+        <th>编码</th><th>安全类</th><th>部分</th>
+        <th class="num">控制点</th><th class="num">测评项</th><th style="width:150px">权重（{{ level }} 级）</th><th></th>      </tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <td class="mono">{{ r.obj.code }}</td>
+          <td><a href="{% url 'catalog_class' r.obj.pk %}"><strong>{{ r.obj.name }}</strong></a></td>
+          <td>{% if r.obj.part == 'tech' %}<span class="badge badge-info">技术</span>{% else %}<span class="badge badge-na">管理</span>{% endif %}</td>
+          <td class="num">{{ r.controls }}</td>
+          <td class="num">{{ r.items }}</td>
+          {% if caps.clause_admin %}
+          <td><input form="weightform" type="text" name="w_{{ r.obj.pk }}" value="{{ r.weight }}"
+                     style="padding:4px 8px;font-size:12.5px"></td>
+          {% else %}
+          <td class="num">{{ r.weight }}</td>
+          {% endif %}
+          <td><a class="btn btn-sm" href="{% url 'catalog_class' r.obj.pk %}">查看</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="empty">条款库为空，请先执行 initdata 或导入条款</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+
+    {% if rows and caps.clause_admin %}
+    <form id="weightform" method="post" action="{% url 'weight_save' %}" class="actions" style="margin-top:12px">
+      {% csrf_token %}
+      <input type="hidden" name="level" value="{{ level }}">
+      <button class="btn btn-primary" type="submit">保存权重</button>
+      <span class="muted small">同一等级下权重合计须为 1.0000；变更只影响之后的重算</span>
+    </form>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>版本与等级</h2>
+    <table class="table">
+      <thead><tr><th>标准版本</th><th>状态</th><th>承继</th></tr></thead>
+      <tbody>
+      {% for v in versions %}
+        <tr><td class="small">{{ v.std_no }}<div class="muted">{{ v.name }}</div></td>
+          <td class="small">{{ v.get_status_display }}{% if v.is_current %} · 当前{% endif %}</td>
+          <td class="small">{{ v.supersedes.std_no|default:"—" }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="small muted">
+      内置一至四级要点摘编（一级 {{ level_counts.1 }} / 二级 {{ level_counts.2 }} /
+      三级 {{ level_counts.3 }} / 四级 {{ level_counts.4 }} 项），按「一款一项」拆分。
+      逐字原文与官方条款号由管理员通过 Excel 导入覆盖，导入按编码幂等 upsert。
+    </p>
+    <h3 style="margin-top:16px">编号规则</h3>
+    <p class="small mono">L{等级}-{类}-{控制点}-{序号}<br>例：L3-04-03-05</p>
+    <h3 style="margin-top:16px">版本承继</h3>
+    <p class="small muted">
+      标准版本带「草稿 / 现行 / 历史归档」状态与承继版本；条款行通过承继字段对应新旧版本，
+      各级独立编号、独立存行，不共用条款。
+    </p>
+  </div>
+</div>
+{% endblock %}

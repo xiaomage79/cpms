@@ -1,0 +1,102 @@
+{% load static %}<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ site_name }}{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <script src="https://unpkg.com/htmx.org@1.9.12" defer></script>
+</head>
+<body class="{% block body_class %}{% endblock %}">
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      {% if brand_logo and caps.brand %}
+        <img class="brand-mark-img" src="{% url 'brand_logo' %}" alt="{{ brand_name }}">
+      {% else %}
+        <span class="brand-mark">{{ brand_initial }}</span>
+      {% endif %}
+      <span class="brand-text" title="{{ brand_name }}">{{ brand_name }}</span>
+    </div>
+    <nav class="menu">
+      {% for group in menu_groups %}
+        <div class="menu-group">{{ group.name }}</div>
+        {% for item in group.items %}
+          <a class="menu-item {% if current_path == item.url %}active{% endif %}"
+             href="{% url item.url %}">{{ item.label }}</a>
+        {% endfor %}
+      {% endfor %}
+    </nav>
+    <div class="sidebar-foot">CPMS · 等保测评管理</div>  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-left">{% block breadcrumb %}{% endblock %}</div>
+      <div class="topbar-right">
+        {% if user.is_authenticated %}
+          {% if edition_switch_allowed %}
+          <div class="edition-switch">
+            <button class="btn" type="button" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none'">{{ edition_label }} ▾</button>
+            <div class="edition-menu" style="display:none">
+              <a href="{% url 'edition_info' %}">版本信息</a>
+              {% for code, name, current in edition_options %}
+              <form method="post" action="{% url 'edition_switch' code %}" class="inline">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button class="link-btn" type="submit">{{ name }}</button></form>
+              {% endfor %}
+              <form method="post" action="{% url 'edition_follow_config' %}" class="inline">{% csrf_token %}<button class="link-btn" type="submit">跟随配置</button></form>
+            </div>
+          </div>
+          {% else %}
+          <span class="badge">{{ edition_label }}</span>
+          {% endif %}
+          <span class="user-chip">
+            {{ user.display_name }}
+            <em>{{ user.get_role_display }}</em>
+          </span>
+          <a class="link" href="{% url 'password_change' %}">改密码</a>
+          <form method="post" action="{% url 'logout' %}" class="inline">{% csrf_token %}
+            <button class="link-btn" type="submit">退出</button>
+          </form>
+        {% endif %}
+      </div>
+    </header>
+
+    {% if license_notice %}
+      <div class="msg msg-warn" style="margin:10px 14px 0">{{ license_notice }}{% if license_machine_code %} 本机机器码：<code>{{ license_machine_code }}</code>{% endif %}</div>
+    {% endif %}
+
+    {% if messages %}
+      <div class="messages">
+        {% for m in messages %}
+          <div class="msg msg-{{ m.tags }}">{{ m }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="content">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+{% block scripts %}{% endblock %}
+<script>
+/* 侧边栏滚动位置记忆：跳转/刷新后菜单停在上次浏览位置 */
+(function () {
+  var menu = document.querySelector('.menu');
+  if (!menu) return;
+  var KEY = 'cpms_menu_scroll';
+  var saved = 0;
+  try { saved = parseInt(sessionStorage.getItem(KEY) || '0', 10) || 0; } catch (e) {}
+  if (saved > 0) menu.scrollTop = saved;
+  var pending = false;
+  menu.addEventListener('scroll', function () {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(function () {
+      pending = false;
+      try { sessionStorage.setItem(KEY, String(menu.scrollTop)); } catch (e) {}
+    });
+  }, { passive: true });
+})();
+</script>
+</body>
+</html>

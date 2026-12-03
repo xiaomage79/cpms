@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}{% if obj %}编辑定级对象{% else %}新增定级对象{% endif %} · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'system_list' %}">定级对象</a> / {% if obj %}编辑{% else %}新增{% endif %}{% endblock %}
+{% block content %}
+<h1>{% if obj %}编辑：{{ obj.name }}{% else %}新增定级对象{% endif %}</h1>
+<form method="post" class="card">
+  {% csrf_token %}
+  <div class="form-grid-3">
+    <div class="form-row">
+      <label>系统名称 <span style="color:#b91c1c">*</span></label>
+      <input type="text" name="name" value="{{ obj.name|default:'' }}" required maxlength="200">
+    </div>
+    <div class="form-row">
+      <label>系统编码 <span style="color:#b91c1c">*</span></label>
+      <input type="text" name="code" value="{{ obj.code|default:'' }}" required maxlength="50">
+    </div>
+    <div class="form-row">
+      <label>所属单位 <span class="req">*</span></label>
+      <select name="unit" id="id_unit" required>
+        <option value="">请选择</option>
+        {% for u in units %}
+          <option value="{{ u.pk }}" {% if obj and obj.unit_id == u.pk %}selected{% elif not obj and preset_unit == u.pk|stringformat:"s" %}selected{% endif %}>{{ u.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-row">
+      <label>所属应用 <span class="req">*</span></label>
+      <select name="app" id="id_app" required>
+        <option value="">— 先选单位 —</option>
+        {% for a in apps %}
+          <option value="{{ a.pk }}" data-unit="{{ a.unit_id }}"
+            {% if obj and obj.app_id == a.pk %}selected{% elif not obj and preset_app == a.pk|stringformat:"s" %}selected{% endif %}>{{ a.name }}（{{ a.code }}）</option>
+        {% endfor %}
+      </select>
+      <div class="hint">只列出所选单位下的应用；没有合适的可先去 <a class="link" href="{% url 'app_add' %}" target="_blank">应用管理</a> 新增</div>
+    </div>
+    <div class="form-row">
+      <label>安全保护等级 <span style="color:#b91c1c">*</span></label>
+      <select name="level">
+        {% for lv in "234" %}
+          <option value="{{ lv }}" {% if obj and obj.level|stringformat:"s" == lv %}selected{% endif %}>{{ lv }} 级</option>
+        {% endfor %}
+      </select>
+      <div class="hint">本期完整支持三级；二、四级已预留</div>
+    </div>
+    <div class="form-row">
+      <label>备案证明编号</label>
+      <input type="text" name="filing_no" value="{{ obj.filing_no|default:'' }}" maxlength="100">
+    </div>
+    <div class="form-row">
+      <label>行业类别</label>
+      <input type="text" name="industry" value="{{ obj.industry|default:'' }}" maxlength="50">
+    </div>
+    <div class="form-row">
+      <label>主管部门</label>
+      <input type="text" name="supervisor" value="{{ obj.supervisor|default:'' }}" maxlength="200">
+    </div>
+    <div class="form-row">
+      <label>网络性质</label>
+      <select name="net_type">
+        <option value="non_secret" {% if not obj or obj.net_type == 'non_secret' %}selected{% endif %}>非涉密</option>
+        <option value="secret" {% if obj and obj.net_type == 'secret' %}selected{% endif %}>涉密（不纳入）</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label>测评周期（月）</label>
+      <input type="number" name="assess_cycle" value="{{ obj.assess_cycle|default:12 }}" min="1" max="60">
+    </div>
+    <div class="form-row">
+      <label>系统负责人</label>
+      <input type="text" name="owner" value="{{ obj.owner|default:'' }}" maxlength="100">
+    </div>
+    <div class="form-row">
+      <label>负责人电话</label>
+      <input type="text" name="owner_phone" value="{{ obj.owner_phone|default:'' }}" maxlength="30">
+    </div>
+    <div class="form-row">
+      <label>运行状态</label>
+      <select name="status">
+        <option value="building" {% if obj and obj.status == 'building' %}selected{% endif %}>在建</option>
+        <option value="running" {% if not obj or obj.status == 'running' %}selected{% endif %}>运行</option>
+        <option value="stopped" {% if obj and obj.status == 'stopped' %}selected{% endif %}>停用</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label>定级日期</label>
+      <input type="date" name="graded_at" value="{{ obj.graded_at|date:'Y-m-d' }}">
+    </div>
+    <div class="form-row">
+      <label>备案日期</label>
+      <input type="date" name="filed_at" value="{{ obj.filed_at|date:'Y-m-d' }}">
+    </div>
+  </div>
+
+  <div class="form-row">
+    <label>扩展要求类型</label>
+    <div class="checkline">
+      <label><input type="checkbox" name="extension_types" value="cloud" {% if 'cloud' in ext_selected %}checked{% endif %}> 云计算</label>
+      <label><input type="checkbox" name="extension_types" value="mobile" {% if 'mobile' in ext_selected %}checked{% endif %}> 移动互联</label>
+      <label><input type="checkbox" name="extension_types" value="iot" {% if 'iot' in ext_selected %}checked{% endif %}> 物联网</label>
+      <label><input type="checkbox" name="extension_types" value="ics" {% if 'ics' in ext_selected %}checked{% endif %}> 工业控制</label>
+      <label><input type="checkbox" name="extension_types" value="bigdata" {% if 'bigdata' in ext_selected %}checked{% endif %}> 大数据</label>
+    </div>
+    <div class="hint">不勾选表示只按通用要求测评</div>
+  </div>
+
+  <div class="form-row">
+    <label>系统边界与组成说明</label>
+    <textarea name="description" rows="4">{{ obj.description|default:'' }}</textarea>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-primary" type="submit">保存</button>
+    <a class="btn" href="{% url 'system_list' %}">取消</a>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var unit = document.getElementById('id_unit');
+  var app = document.getElementById('id_app');
+  if (!unit || !app) return;
+
+  function sync(keepValue) {
+    var uid = unit.value;
+    var picked = keepValue ? app.value : '';
+    var first = null;
+    Array.prototype.forEach.call(app.options, function (opt) {
+      if (!opt.value) return;
+      var match = opt.dataset.unit === uid;
+      opt.hidden = !match;
+      opt.disabled = !match;
+      if (match && first === null) first = opt;
+    });
+    if (picked) {
+      var hit = Array.prototype.filter.call(app.options, function (o) {
+        return o.value === picked && !o.disabled;
+      })[0];
+      app.value = hit ? picked : (first ? first.value : '');
+    } else {
+      app.value = first ? first.value : '';
+    }
+  }
+
+  unit.addEventListener('change', function () { sync(false); });
+  sync(true);
+})();
+</script>
+{% endblock %}
+

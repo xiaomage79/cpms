@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}应用管理 · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<strong>系统管理</strong> / 应用管理{% endblock %}
+{% block content %}
+<div class="card-head">
+  <div>
+    <h1 style="margin-bottom:2px">应用管理</h1>
+    <div class="muted small">单位下承载具体业务的应用；定级对象按「单位 + 应用」归属，制度管理也可指定适用应用</div>
+  </div>
+  <div class="actions">
+    <a class="btn btn-primary" href="{% url 'app_add' %}">+ 新增应用</a>
+  </div>
+</div>
+
+<div class="kpis">
+  <div class="kpi"><div class="k">应用总数</div><div class="v">{{ total }}<small>个</small></div>
+    <div class="small muted">含在建与已下线</div></div>
+  <div class="kpi"><div class="k">未挂定级对象</div><div class="v">{{ no_system }}<small>个</small></div>
+    <div class="small muted">尚未建立定级对象</div></div>
+</div>
+
+<form class="filters" method="get">
+  <div class="form-row grow">
+    <label>搜索</label>
+    <input type="text" name="q" value="{{ q }}" placeholder="应用名称 / 编码 / 负责人">
+  </div>
+  <div class="form-row">
+    <label>所属单位</label>
+    <select name="unit" onchange="this.form.submit()">
+      <option value="">全部单位</option>
+      {% for u in units %}
+        <option value="{{ u.pk }}" {% if unit_id == u.pk|stringformat:"s" %}selected{% endif %}>{{ u.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-row">
+    <label>运行状态</label>
+    <select name="status" onchange="this.form.submit()">
+      <option value="">全部状态</option>
+      {% for v, l in statuses %}
+        <option value="{{ v }}" {% if status == v %}selected{% endif %}>{{ l }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button class="btn" type="submit">查询</button>
+  {% if q or unit_id or status %}<a class="btn btn-ghost" href="{% url 'app_list' %}">清空</a>{% endif %}
+</form>
+
+<div class="card tight">
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr>
+      <th style="width:170px">所属单位</th><th>应用名称</th><th style="width:140px">应用编码</th>
+      <th style="width:140px">负责人</th><th style="width:80px">状态</th>
+      <th style="width:80px" class="num">定级对象</th><th style="width:80px" class="num">制度</th>
+      <th style="width:170px">操作</th>
+    </tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td class="small">{{ r.unit.name }}</td>
+        <td>
+          <strong>{{ r.name }}</strong>
+          {% if r.description %}<div class="small muted">{{ r.description|truncatechars:48 }}</div>{% endif %}
+        </td>
+        <td class="mono">{{ r.code }}</td>
+        <td>{{ r.owner|default:"—" }}
+          {% if r.owner_phone %}<div class="small muted">{{ r.owner_phone }}</div>{% endif %}</td>
+        <td>
+          <span class="badge badge-{% if r.status == 'running' %}ok{% elif r.status == 'building' %}warn{% else %}na{% endif %}">{{ r.status_label }}</span>
+        </td>
+        <td class="num">{{ r.system_count }}</td>
+        <td class="num">{{ r.policy_count }}</td>
+        <td class="actions">
+          <a class="btn btn-sm" href="{% url 'system_list' %}?app={{ r.pk }}">定级对象</a>
+          <a class="btn btn-sm" href="{% url 'app_edit' r.pk %}">编辑</a>
+          <a class="btn btn-sm btn-danger" href="{% url 'app_delete' r.pk %}">删除</a>
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="8" class="empty">暂无应用，先点「新增应用」或在定级对象中指定</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

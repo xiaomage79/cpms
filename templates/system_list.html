@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}定级对象 · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<strong>基础数据</strong> / 定级对象{% endblock %}
+{% block content %}
+<div class="card-head">
+  <h1>定级对象</h1>
+  <a class="btn btn-primary" href="{% url 'system_add' %}">+ 新增定级对象</a>
+</div>
+<form class="filters" method="get">
+  <div class="form-row grow">
+    <label>搜索</label>
+    <input type="text" name="q" value="{{ q }}" placeholder="系统名称 / 编码">
+  </div>
+  <div class="form-row">
+    <label>所属单位</label>
+    <select name="unit">
+      <option value="">全部</option>
+      {% for u in units %}
+        <option value="{{ u.pk }}" {% if unit_id == u.pk|stringformat:"s" %}selected{% endif %}>{{ u.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-row">
+    <label>所属应用</label>
+    <select name="app">
+      <option value="">全部</option>
+      {% for a in apps %}
+        <option value="{{ a.pk }}" {% if app_id == a.pk|stringformat:"s" %}selected{% endif %}>{{ a.unit.name }} · {{ a.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-row">
+    <label>等级</label>
+    <select name="level">
+      <option value="">全部</option>
+      {% for lv in "1234" %}
+        <option value="{{ lv }}" {% if level == lv %}selected{% endif %}>{{ lv }} 级</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button class="btn" type="submit">筛选</button>
+</form>
+
+<div class="card tight">
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr>
+      <th>系统名称</th><th>所属单位</th><th>所属应用</th><th>等级</th><th>备案号</th>
+      <th>扩展要求</th><th class="num">测评任务</th><th>状态</th><th>测评到期</th><th>操作</th>
+    </tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td><a href="{% url 'system_detail' r.pk %}"><strong>{{ r.name }}</strong></a>
+          <div class="small muted mono">{{ r.code }}</div></td>
+        <td>{{ r.unit.name }}</td>
+        <td>
+          {% if r.app %}
+            <a class="link" href="{% url 'system_list' %}?app={{ r.app.pk }}">{{ r.app.name }}</a>
+            <div class="small muted mono">{{ r.app.code }}</div>
+          {% else %}<span class="badge badge-warn">未挂应用</span>{% endif %}
+        </td>
+        <td>{{ r.level_label }}</td>
+        <td class="mono small">{{ r.filing_no|default:"—" }}</td>
+        <td>
+          {% for e in r.ext_list %}<span class="tag">{{ e }}</span>{% empty %}<span class="muted small">通用</span>{% endfor %}
+        </td>
+        <td class="num">{{ r.assess_count }}</td>
+        <td><span class="badge badge-info">{{ r.get_status_display }}</span></td>
+        <td class="small">
+          {% if r.due_state == 'expired' %}<span class="badge badge-bad">已超期</span>
+          {% elif r.due_state == 'soon' %}<span class="badge badge-warn">即将到期</span>
+          {% elif r.due_state == 'unknown' %}—{% else %}<span class="badge">{{ r.due_label }}</span>{% endif %}
+          {% if r.next_assess_due %}<div class="muted">{{ r.next_assess_due }}</div>{% endif %}
+        </td>
+        <td class="actions">
+          <a class="btn btn-sm" href="{% url 'system_detail' r.pk %}">详情</a>
+          <a class="btn btn-sm" href="{% url 'system_edit' r.pk %}">编辑</a>
+          <a class="btn btn-sm btn-danger" href="{% url 'system_delete' r.pk %}">删除</a>
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="10" class="empty">暂无定级对象</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

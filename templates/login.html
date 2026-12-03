@@ -1,0 +1,36 @@
+{% load static %}<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>登录 · {{ site_name }}</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <style>
+    body{background:var(--navy);display:grid;place-items:center;min-height:100vh}
+    .login{width:380px;background:#fff;border-radius:14px;padding:32px 30px;box-shadow:0 20px 60px rgba(0,0,0,.28)}
+    .login h1{font-size:19px;text-align:center;margin-bottom:4px}
+    .login .sub{text-align:center;color:var(--muted);font-size:12.5px;margin-bottom:22px}
+    .login .btn{width:100%;justify-content:center;margin-top:6px}
+    .err{background:var(--bad-bg);color:var(--bad);padding:8px 12px;border-radius:8px;font-size:13px;margin-bottom:14px}
+  </style>
+</head>
+<body>
+  <div class="login">
+    <h1>{{ site_name|default:"网络安全等级保护管理系统" }}</h1>
+    <div class="sub">CPMS · 等保测评与差距分析</div>
+    {% if error %}<div class="err">{{ error }}</div>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-row">
+        <label>用户名</label>
+        <input type="text" name="username" autofocus required>
+      </div>
+      <div class="form-row">
+        <label>密码</label>
+        <input type="password" name="password" required>
+      </div>
+      <button class="btn btn-primary" type="submit">登录</button>
+    </form>
+  </div>
+</body>
+</html>

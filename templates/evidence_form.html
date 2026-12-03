@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}{% if obj %}编辑证据{% else %}登记证据{% endif %} · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'evidence_list' %}">证据库</a> / {% if obj %}{{ obj.evidence_no }}{% else %}登记{% endif %}{% endblock %}
+{% block content %}
+<h1>{% if obj %}编辑证据 {{ obj.evidence_no }}{% else %}登记证据{% endif %}</h1>
+{% if obj %}<p class="muted small">证据编号一旦生成不可修改，作废后编号不回收。</p>{% endif %}
+
+<form method="post" enctype="multipart/form-data" class="card" style="max-width:900px">
+  {% csrf_token %}
+  {% if link_row %}<input type="hidden" name="assess_item" value="{{ link_row.pk }}">{% endif %}
+  <div class="form-grid">
+    <div class="form-row">
+      <label>所属测评任务 <span style="color:#b91c1c">*</span></label>
+      {% if obj %}
+        <input type="text" value="{{ obj.assessment.code }} · {{ obj.assessment.system.name }}" disabled>
+        <input type="hidden" name="assessment" value="{{ obj.assessment_id }}">
+      {% elif assessment %}
+        <input type="text" value="{{ assessment.code }} · {{ assessment.system.name }}" disabled>
+        <input type="hidden" name="assessment" value="{{ assessment.pk }}">
+      {% else %}
+        <select name="assessment" required>
+          <option value="">请选择</option>
+          {% for a in assessments %}<option value="{{ a.pk }}">{{ a.code }} · {{ a.system.name }}</option>{% endfor %}
+        </select>
+      {% endif %}
+    </div>
+    <div class="form-row">
+      <label>证据名称 <span style="color:#b91c1c">*</span></label>
+      <input type="text" name="name" value="{{ obj.name|default:'' }}" required maxlength="300"
+             placeholder="如：《信息安全管理制度》V2.1">
+    </div>
+    <div class="form-row">
+      <label>主安全类（决定编号段）</label>
+      <select name="sec_class">
+        <option value="">不归类（编号 00 段）</option>
+        {% for c in classes %}
+          <option value="{{ c.pk }}" {% if obj and obj.sec_class_id == c.pk %}selected{% endif %}>{{ c.code }} {{ c.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-row">
+      <label>材料类别</label>
+      <select name="category">
+        {% for value, label in categories %}
+          <option value="{{ value }}" {% if obj and obj.category == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-row">
+      <label>材料形成日期</label>
+      <input type="date" name="form_date" value="{{ obj.form_date|date:'Y-m-d' }}">
+    </div>
+    <div class="form-row">
+      <label>持有部门</label>
+      <input type="text" name="owner_dept" value="{{ obj.owner_dept|default:'' }}" maxlength="200">
+    </div>
+    <div class="form-row">
+      <label>敏感度</label>
+      <select name="sensitivity">
+        <option value="normal" {% if not obj or obj.sensitivity == 'normal' %}selected{% endif %}>普通</option>
+        <option value="sensitive" {% if obj and obj.sensitivity == 'sensitive' %}selected{% endif %}>敏感</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label>上传附件</label>
+      <input type="file" name="file" multiple>
+      <div class="hint">单文件上限 20MB；支持 pdf/doc/xlsx/图片/压缩包等</div>
+    </div>
+  </div>
+  <div class="form-row">
+    <label>备注</label>
+    <textarea name="remark">{{ obj.remark|default:'' }}</textarea>
+  </div>
+  {% if link_row %}
+    <div class="quote">保存后将自动关联到测评项 <strong>{{ link_row.item.code }}</strong> {{ link_row.item.title }}</div>
+  {% endif %}
+  <div class="actions" style="margin-top:12px">
+    <button class="btn btn-primary" type="submit">保存</button>
+    <a class="btn" href="{% url 'evidence_list' %}">取消</a>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}{% if obj %}编辑标准{% else %}新增标准{% endif %} · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'standard_list' %}">行业标准</a> / {% if obj %}编辑{% else %}新增{% endif %}{% endblock %}
+{% block content %}
+<h1>{% if obj %}{{ obj.code }}{% else %}新增标准{% endif %}</h1>
+<form method="post" enctype="multipart/form-data" class="card">
+  {% csrf_token %}
+  <h2>基本信息</h2>
+  <div class="form-grid">
+    <div class="form-row">
+      <label>标准编号 <span class="req">*</span></label>
+      <input type="text" name="code" value="{{ obj.code|default:'' }}" maxlength="60" placeholder="如 GB/T 22239-2019" required>
+    </div>
+    <div class="form-row">
+      <label>标准名称 <span class="req">*</span></label>
+      <input type="text" name="name" value="{{ obj.name|default:'' }}" maxlength="200" required>
+    </div>
+    <div class="form-row">
+      <label>主题分类</label>
+      <select name="topic">
+        {% for v, l in topics %}<option value="{{ v }}" {% if obj.topic == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-row">
+      <label>发布机构</label>
+      <input type="text" name="issuer" value="{{ obj.issuer|default:'' }}" maxlength="200">
+    </div>
+    <div class="form-row">
+      <label>发布日期</label>
+      <input type="date" name="publish_date" value="{{ obj.publish_date|date:'Y-m-d' }}">
+    </div>
+    <div class="form-row">
+      <label>实施日期</label>
+      <input type="date" name="effective_date" value="{{ obj.effective_date|date:'Y-m-d' }}">
+    </div>
+    <div class="form-row">
+      <label>状态</label>
+      <select name="status">
+        {% for v, l in statuses %}<option value="{{ v }}" {% if obj.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-row">
+      <label>标签 <span class="muted small">（逗号分隔）</span></label>
+      <input type="text" name="tags" value="{{ obj.tags|default:'' }}" maxlength="200" placeholder="等保2.0,测评,判定">
+    </div>
+    <div class="form-row">
+      <label>官方来源链接</label>
+      <input type="text" name="source_url" value="{{ obj.source_url|default:'' }}" maxlength="300" placeholder="https://">
+    </div>
+  </div>
+
+  <div class="form-row" style="margin-top:14px">
+    <label>与等级保护的关系</label>
+    <textarea name="relation" rows="3" placeholder="说明该标准在等保工作中的用途">{{ obj.relation|default:'' }}</textarea>
+  </div>
+
+  <h2 style="margin-top:18px">标准文件</h2>
+  <div class="form-row">
+    <label>上传文件 <span class="muted small">（PDF / DOC / DOCX / TXT / MD / HTML / OFD，≤ 50MB）</span></label>
+    <input type="file" name="document" accept=".pdf,.doc,.docx,.txt,.md,.html,.htm,.ofd">
+  </div>
+  {% if obj and obj.has_document %}
+  <div class="hint muted small">
+    当前文件：<a class="link" href="{% url 'standard_document' obj.pk %}">{{ obj.document_name }}</a>
+    （{{ obj.document_size|filesizeformat }}，{{ obj.document_uploaded_at|date:"Y-m-d H:i" }}）
+  </div>
+  {% endif %}
+
+  <label class="checkline" style="margin-top:12px">
+    <input type="checkbox" name="need_verify" {% if not obj or obj.need_verify %}checked{% endif %}> 标记为「待人工核对」
+  </label>
+
+  <div class="actions" style="margin-top:16px">
+    <button class="btn btn-primary" type="submit">保存</button>
+    <a class="btn" href="{% url 'standard_list' %}">返回列表</a>
+  </div>
+</form>
+
+{% if obj and obj.has_document %}
+<form method="post" action="{% url 'standard_document_delete' obj.pk %}" onsubmit="return confirm('确认移除该标准的原文文件？');" style="margin-top:10px">
+  {% csrf_token %}
+  <button class="btn btn-sm btn-danger" type="submit">移除原文</button>
+</form>
+{% endif %}
+{% endblock %}

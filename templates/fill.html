@@ -1,0 +1,337 @@
+{% extends "base.html" %}
+{% block title %}填报 {{ a.code }} · {{ site_name }}{% endblock %}
+{% block body_class %}fill-mode{% endblock %}
+{% block breadcrumb %}<a href="{% url 'assessment_list' %}">测评任务</a> /
+  <a href="{% url 'assessment_detail' a.pk %}">{{ a.code }}</a> / 填报{% endblock %}
+{% block content %}
+<div class="fill-head">
+  <div>
+    <h1 style="margin:0 0 2px">填报：{{ a.system.name }}</h1>
+    <div class="muted small">{{ a.code }} ｜ {{ a.level }} 级 ｜ 共 {{ a.total_items }} 项 ｜
+      当前视图已判定 {{ judged_in_view }} / {{ rows|length }}</div>
+  </div>
+  <div class="fill-tools">
+    <form class="filters" method="get">
+      <input type="hidden" name="class" value="{{ class_id }}">
+      <select name="state" onchange="this.form.submit()">
+        {% for key, label in filters.items %}
+          <option value="{{ key }}" {% if state == key %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </form>
+    <a class="btn" href="{% url 'assessment_detail' a.pk %}">任务概览</a>
+    <a class="btn" href="{% url 'assessment_report' a.pk %}">报告</a>
+  </div>
+</div>
+
+<div class="fill-layout">
+  <!-- 左：整栏滚动导航（安全类可折叠，条款按控制点分组） -->
+  <aside class="fill-nav">
+    <details class="nav-picker" {% if not selected_class %}open{% endif %}>
+      <summary>
+        {% if selected_class %}
+          <span class="picker-cur">{{ selected_class.code }} {{ selected_class.name }}</span>
+          <span class="picker-hint">切换</span>
+        {% else %}
+          <span class="picker-cur">全部安全类</span>
+          <span class="picker-hint">收起</span>
+        {% endif %}
+      </summary>
+      <div class="tree">
+        <a class="tree-item {% if not class_id %}active{% endif %}" href="?state={{ state }}">
+          <span>全部安全类</span>
+          <span class="meta"><span>共 {{ a.total_items }} 项</span></span>
+        </a>
+        {% for c in classes %}
+          <a class="tree-item {% if c.active %}active{% endif %}"
+             href="?class={{ c.id }}&state={{ state }}">
+            <span>{{ c.code }} {{ c.name }}</span>
+            <span class="meta"><span>{{ c.judged }}/{{ c.total }}</span><span>{{ c.percent }}%</span></span>
+          </a>
+        {% endfor %}
+      </div>
+    </details>
+
+    <div class="nav-head">
+      <span>条款</span>
+      <span>{{ rows|length }} 条 ｜ 已判 {{ judged_in_view }}</span>
+    </div>
+
+    <div class="nav-scroll">
+      {% for g in groups %}
+        {% if g.new_class and not selected_class %}
+          <div class="nav-cls">
+            <span>{{ g.class_label }}</span>
+            <span class="g-count">{{ g.class_stat.judged }}/{{ g.class_stat.total }}</span>
+          </div>
+        {% endif %}
+        <div class="nav-group">
+          <div class="nav-group-head">
+            <span class="mono">{{ g.code }}</span>
+            <span class="g-name">{{ g.name }}</span>
+            <span class="g-count">{{ g.judged }}/{{ g.total }}</span>
+          </div>
+          {% for r in g.rows %}
+            <a class="nav-item {% if current and r.pk == current.pk %}active{% endif %}"
+               href="?class={{ class_id }}&state={{ state }}&row={{ r.pk }}"
+               title="{{ r.item.code }} {{ r.item.title }}">
+              <span class="dot dot-{{ r.result_css }}"></span>
+              <span class="mono ni-code">{{ r.item.code }}</span>
+              <span class="ni-title">{{ r.item.title }}</span>
+            </a>
+          {% endfor %}
+        </div>
+      {% empty %}
+        <div class="empty">当前筛选下没有测评项</div>
+      {% endfor %}
+    </div>
+  </aside>
+
+  <!-- 中：填报区 -->
+  <div class="panel">
+    {% if current %}
+      <div class="crumb">{{ current.sec_class.code }} {{ current.sec_class.name }} ›
+        {{ current.control.code }} {{ current.control.name }}</div>
+      <div class="card-head" style="margin-bottom:10px">
+        <div>
+          <h2 style="margin:0"><span class="mono" style="font-size:14px">{{ current.item.code }}</span>
+            {{ current.item.title }}</h2>
+        </div>
+        <div>
+          {% if current.item.importance == 'key' %}<span class="badge badge-key">关键</span>
+          {% elif current.item.importance == 'important' %}<span class="badge badge-important">重要</span>
+          {% else %}<span class="badge badge-normal">一般</span>{% endif %}
+          <span class="badge badge-na">{{ current.item.method_label }}</span>
+          {% if current.review_state != 'draft' %}<span class="badge badge-info">{{ current.review_state_label }}</span>{% endif %}
+        </div>
+      </div>
+
+      <div class="quote">{{ current.item.requirement|linebreaksbr }}</div>
+      {% if current.item.clause_no %}<div class="small muted" style="margin-top:6px">原文条款号：{{ current.item.clause_no }}</div>{% endif %}
+
+      <form method="post" action="{% url 'save_row' a.pk current.pk %}" style="margin-top:16px">
+        {% csrf_token %}
+        <input type="hidden" name="class_id" value="{{ class_id }}">
+        <input type="hidden" name="next_row" value="{% if next_row %}{{ next_row.pk }}{% endif %}">
+
+        <div class="form-row">
+          <label>安全措施文字（现状描述）</label>
+          <textarea name="measure_text" rows="5" placeholder="写清「谁、用什么手段、做到什么程度」，避免只抄条款">{{ current.measure_text }}</textarea>
+        </div>
+        <div class="form-row">
+          <label>证据说明</label>
+          <textarea name="evidence_desc" rows="2" placeholder="哪份文件、哪一条、哪个截图支撑本项">{{ current.evidence_desc }}</textarea>
+        </div>
+
+        <div class="form-row">
+          <label>符合性判定</label>
+          <div class="radio-line">
+            <label><input type="radio" name="result" value="conform" {% if current.result == 'conform' %}checked{% endif %}><span>符合</span></label>
+            <label><input type="radio" name="result" value="partial" {% if current.result == 'partial' %}checked{% endif %}><span>部分符合</span></label>
+            <label><input type="radio" name="result" value="nonconform" {% if current.result == 'nonconform' %}checked{% endif %}><span>不符合</span></label>
+            <label><input type="radio" name="result" value="na" {% if current.result == 'na' %}checked{% endif %}><span>不适用</span></label>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label class="checkline" style="display:inline-flex">
+            <input type="checkbox" name="is_applicable" {% if current.is_applicable %}checked{% endif %}> 本项适用于该系统
+          </label>
+          <input type="text" name="na_reason" value="{{ current.na_reason }}"
+                 placeholder="不适用理由（取消勾选时必填）" style="margin-top:8px">
+        </div>
+
+        <div class="form-grid">
+          <div class="form-row">
+            <label>差距描述</label>
+            <textarea name="gap_desc" rows="3">{{ current.gap_desc }}</textarea>
+          </div>
+          <div class="form-row">
+            <label>整改建议</label>
+            <textarea name="rectify_suggestion" rows="3">{{ current.rectify_suggestion }}</textarea>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn btn-primary" type="submit">保存</button>
+          <button class="btn" type="submit" name="action" value="submit">保存并提交复核</button>
+          {% if next_row %}
+            <button class="btn" type="submit" name="action" value="save_next">保存并下一条</button>
+          {% endif %}
+        </div>
+      </form>
+
+      <div class="item-nav">
+        {% if prev_row %}
+          <a class="btn btn-sm" href="?class={{ class_id }}&state={{ state }}&row={{ prev_row.pk }}">← 上一条</a>
+        {% else %}<span></span>{% endif %}
+        <span class="small muted">{{ current.item.code }}</span>
+        {% if next_row %}
+          <a class="btn btn-sm" href="?class={{ class_id }}&state={{ state }}&row={{ next_row.pk }}">下一条 →</a>
+        {% else %}<span></span>{% endif %}
+      </div>
+
+    {% else %}
+      <div class="empty">当前筛选下没有测评项</div>
+    {% endif %}
+  </div>
+
+  <!-- 右：证据 -->
+  <div class="panel-side">
+    <div class="card-head" style="margin-bottom:10px"><h3 style="margin:0">证据材料</h3>
+      {% if current %}
+        <a class="btn btn-sm btn-primary"
+           href="{% url 'evidence_add' %}?assessment={{ a.pk }}&assess_item={{ current.pk }}{% if current.sec_class_id %}&class={{ current.sec_class_id }}{% endif %}">+ 上传新证据</a>
+      {% endif %}
+    </div>
+
+    {% for l in linked %}
+      <div class="ev-card">
+        <div><a class="no" href="{% url 'evidence_detail' l.evidence.pk %}">{{ l.evidence.evidence_no }}</a></div>
+        <div>{{ l.evidence.name }}</div>
+        <div class="sub">{{ l.evidence.category_label }} ｜ 附件 {{ l.evidence.file_count }} 个</div>
+        <form method="post" action="{% url 'evidence_link_delete' l.pk %}" style="margin-top:6px">
+          {% csrf_token %}
+          <button class="link-btn small" type="submit">解除关联</button>
+        </form>
+      </div>
+    {% empty %}
+      <p class="small muted">尚未关联证据。可从下方「已有证据」中关联。</p>
+    {% endfor %}
+
+    {% if current %}
+    <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+    <h4 class="small muted" style="margin-bottom:8px">
+      依据制度（自动匹配）
+      <span class="badge badge-info">{{ policy_evidences|length }}</span>
+    </h4>
+    <p class="small muted" style="margin:-2px 0 8px;line-height:1.6">
+      按本项条款自动带出已上传正文的制度，可直接作为证据引用，不占证据编号、不写入证据库。
+    </p>
+    <div>
+      {% for p in policy_evidences %}
+        <div class="ev-card">
+          <div><span class="no">{{ p.code }}</span>
+            <span class="badge badge-info">制度</span></div>
+          <div>{{ p.name }}</div>
+          <div class="sub">{{ p.version|default:"未标版本" }} ｜
+            {% if p.publish_date %}{{ p.publish_date|date:"Y-m-d" }}{% else %}未发布{% endif %}
+            ｜ {{ p.document_size|filesizeformat }}</div>
+          <div class="row-actions" style="margin-top:6px;display:flex;gap:6px">
+            <a class="btn btn-sm btn-primary" href="{% url 'policy_document' p.pk %}">下载正文</a>
+            <a class="btn btn-sm" href="{% url 'policy_detail' p.pk %}">查看制度</a>
+          </div>
+        </div>
+      {% empty %}
+        <p class="small muted">本项没有已上传正文的制度；若该条款要求形成制度，可到「管理中心 → 制度管理」上传。</p>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if current %}
+    <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+    <h4 class="small muted" style="margin-bottom:8px">
+      依据流程（自动匹配）
+      <span class="badge badge-info">{{ process_evidences|length }}</span>
+    </h4>
+    <p class="small muted" style="margin:-2px 0 8px;line-height:1.6">
+      按本项条款自动带出已发布的流程，证明「该做的事有流程在跑」，不占证据编号、不写入证据库。
+    </p>
+    <div>
+      {% for w in process_evidences %}
+        <div class="ev-card">
+          <div><span class="no">{{ w.code }}</span>
+            <span class="badge badge-warn">流程</span></div>
+          <div>{{ w.name }}</div>
+          <div class="sub">{{ w.step_count }} 个环节 ｜ {{ w.gate_count }} 处审批 ｜
+            {{ w.version|default:"未标版本" }}</div>
+          <div class="row-actions" style="margin-top:6px;display:flex;gap:6px">
+            <a class="btn btn-sm btn-primary" href="{% url 'process_docx' w.pk %}">下载说明</a>
+            <a class="btn btn-sm" href="{% url 'process_detail' w.pk %}">查看流程</a>
+          </div>
+        </div>
+      {% empty %}
+        <p class="small muted">本项没有已发布的流程；若该条款要求建立流转或审批机制，可到「管理中心 → 流程管理」发布。</p>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if current %}
+    <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+    <h4 class="small muted" style="margin-bottom:8px">
+      人员材料（自动匹配）
+      <span class="badge badge-info">{{ staff_evidences|length }}</span>
+    </h4>
+    <p class="small muted" style="margin:-2px 0 8px;line-height:1.6">
+      按本项条款自动带出「人员管理」中已上传附件的材料（背景调查 / 技能考核 / 保密协议 / 岗位责任协议），
+      不占证据编号、不写入证据库。
+    </p>
+    <div>
+      {% for s in staff_evidences %}
+        <div class="ev-card">
+          <div><span class="no">{{ s.person_name }}</span>
+            <span class="badge badge-na">人员材料</span></div>
+          <div>{{ s.title }}</div>
+          <div class="sub">{{ s.type_label }} ｜ {{ s.unit.name }}{% if s.app %} ｜ {{ s.app.name }}{% endif %}
+            ｜ {{ s.record_date|date:"Y-m-d"|default:"未填日期" }} ｜ {{ s.document_size|filesizeformat }}</div>
+          <div class="row-actions" style="margin-top:6px;display:flex;gap:6px">
+            <a class="btn btn-sm btn-primary" href="{% url 'staff_document' s.pk %}">下载附件</a>
+            <a class="btn btn-sm" href="{% url 'staff_edit_'|add:s.type s.pk %}">查看记录</a>
+          </div>
+        </div>
+      {% empty %}
+        <p class="small muted">本项没有匹配的人员材料；若该条款要求人员类佐证，可到「人员管理」上传。</p>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if current %}
+    <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+    <h4 class="small muted" style="margin-bottom:8px">
+      审批流程单（自动匹配）
+      <span class="badge badge-info">{{ run_evidences|length }}</span>
+    </h4>
+    <p class="small muted" style="margin:-2px 0 8px;line-height:1.6">
+      按本项条款、单位与应用筛选后自动带出「已办结」的审批流程单，
+      点击可查看流程各环节的审批情况，不占证据编号、不写入证据库。
+    </p>
+    <div>
+      {% for r in run_evidences %}
+        <div class="ev-card">
+          <div><span class="no">{{ r.process.code }}</span>
+            <span class="badge badge-warn">已办结</span></div>
+          <div>{{ r.title }}</div>
+          <div class="sub">{{ r.process.name }} ｜ 涉及人员：{{ r.person_name|default:"—" }}
+            ｜ {{ r.unit.name }}{% if r.app %} ｜ {{ r.app.name }}{% endif %}
+            ｜ 办结于 {{ r.finished_at|date:"Y-m-d" }}</div>
+          <div class="row-actions" style="margin-top:6px;display:flex;gap:6px">
+            <a class="btn btn-sm btn-primary" href="{% url 'run_detail' r.pk %}">查看流程情况</a>
+          </div>
+        </div>
+      {% empty %}
+        <p class="small muted">本项没有已办结的审批流程单；可到「管理中心 → 流程管理」中的「审批办理」发起。</p>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if current %}
+    <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+    <h4 class="small muted" style="margin-bottom:8px">已有证据（本任务）</h4>
+    <div>
+      {% for e in available %}
+        <div class="ev-card">
+          <div><span class="no">{{ e.evidence_no }}</span> <span class="small">{{ e.name|truncatechars:24 }}</span></div>
+          <form method="post" action="{% url 'evidence_link_add' e.pk %}" style="margin-top:4px">
+            {% csrf_token %}
+            <input type="hidden" name="assess_item" value="{{ current.pk }}">
+            <button class="btn btn-sm" type="submit">关联到本项</button>
+          </form>
+        </div>
+      {% empty %}
+        <p class="small muted">本任务还没有证据材料</p>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

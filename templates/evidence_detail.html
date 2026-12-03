@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}{{ obj.evidence_no }} · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'evidence_list' %}">证据库</a> / {{ obj.evidence_no }}{% endblock %}
+{% block content %}
+<div class="card-head">
+  <div>
+    <h1 style="margin-bottom:2px"><span class="mono">{{ obj.evidence_no }}</span></h1>
+    <div class="muted small">{{ obj.name }}</div>
+  </div>
+  <div class="actions">
+    <a class="btn" href="{% url 'evidence_edit' obj.pk %}">编辑</a>
+    {% if obj.status == 'active' %}
+      <a class="btn btn-danger" href="{% url 'evidence_void' obj.pk %}">作废</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="split">
+  <div>
+    <div class="card">
+      <div class="card-head"><h2>附件（{{ files|length }}）</h2></div>
+      <table class="table">
+        <thead><tr><th>文件名</th><th class="num">大小</th><th>上传时间</th><th>操作</th></tr></thead>
+        <tbody>
+        {% for f in files %}
+          <tr>
+            <td>{{ f.original_name }}
+              {% if f.is_primary %}<span class="badge badge-info">主件</span>{% endif %}
+              <div class="small muted mono">{{ f.sha256|slice:":16" }}…</div></td>
+            <td class="num">{{ f.size_kb }} KB</td>
+            <td class="small">{{ f.uploaded_at|date:"Y-m-d H:i" }}</td>
+            <td class="actions">
+              <a class="btn btn-sm" href="{% url 'file_download' f.pk %}">下载</a>
+              <a class="btn btn-sm btn-danger" href="{% url 'file_delete' f.pk %}">移除</a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4" class="empty">尚未上传附件</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+
+      {% if obj.status == 'active' %}
+      <form method="post" action="{% url 'evidence_upload' obj.pk %}" enctype="multipart/form-data" style="margin-top:12px">
+        {% csrf_token %}
+        <div class="filters">
+          <div class="form-row grow">
+            <label>追加附件</label>
+            <input type="file" name="files" multiple required>
+          </div>
+          <button class="btn btn-primary" type="submit">上传</button>
+        </div>
+        <div class="hint muted small">单文件上限 {{ cfg.upload_max_size }}MB；允许：{{ cfg.upload_ext_whitelist }}</div>
+      </form>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>关联测评项（{{ links|length }}）</h2></div>
+      <table class="table">
+        <thead><tr><th style="width:130px">测评项</th><th>要求</th><th>说明</th><th>操作</th></tr></thead>
+        <tbody>
+        {% for l in links %}
+          <tr>
+            <td class="mono"><a href="{% url 'fill' obj.assessment_id %}?row={{ l.assess_item_id }}">{{ l.assess_item.item.code }}</a></td>
+            <td class="small">{{ l.assess_item.item.title|truncatechars:60 }}</td>
+            <td class="small muted">{{ l.note|default:"—" }}</td>
+            <td>
+              <form method="post" action="{% url 'evidence_link_delete' l.pk %}">
+                {% csrf_token %}<button class="link-btn small" type="submit">解除</button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4" class="empty">尚未关联任何测评项</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+
+      <form method="post" action="{% url 'evidence_link_add' obj.pk %}" style="margin-top:12px">
+        {% csrf_token %}
+        <div class="filters">
+          <div class="form-row grow">
+            <label>关联到测评项</label>
+            <select name="assess_item" required>
+              <option value="">请选择</option>
+              {% for r in rows %}
+                <option value="{{ r.pk }}">{{ r.item.code }} · {{ r.item.title|truncatechars:50 }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-row">
+            <label>关联说明</label>
+            <input type="text" name="note" maxlength="300" placeholder="如：第 3 章 3.2 条">
+          </div>
+          <button class="btn" type="submit">关联</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>证据信息</h2>
+    <table class="table">
+      <tr><td class="muted" style="width:40%">所属任务</td><td class="mono">{{ obj.assessment.code }}</td></tr>
+      <tr><td class="muted">测评对象</td><td>{{ obj.assessment.system.name }}</td></tr>
+      <tr><td class="muted">主安全类</td><td>{{ obj.sec_class.code|default:"—" }} {{ obj.sec_class.name|default:"" }}</td></tr>
+      <tr><td class="muted">材料类别</td><td>{{ obj.category_label }}</td></tr>
+      <tr><td class="muted">形成日期</td><td>{{ obj.form_date|date:"Y-m-d"|default:"—" }}</td></tr>
+      <tr><td class="muted">持有部门</td><td>{{ obj.owner_dept|default:"—" }}</td></tr>
+      <tr><td class="muted">敏感度</td><td>{{ obj.get_sensitivity_display }}</td></tr>
+      <tr><td class="muted">状态</td><td>
+        {% if obj.status == 'active' %}<span class="badge badge-ok">有效</span>
+        {% else %}<span class="badge badge-na">已作废</span>{% endif %}
+      </td></tr>
+      <tr><td class="muted">创建人 / 时间</td><td>{{ obj.created_by.display_name|default:"—" }}<br>
+        <span class="small muted">{{ obj.created_at|date:"Y-m-d H:i" }}</span></td></tr>
+    </table>
+    {% if obj.void_reason %}
+      <div class="msg msg-error" style="margin-top:10px">作废理由：{{ obj.void_reason }}</div>
+    {% endif %}
+    {% if obj.remark %}
+      <div class="quote" style="margin-top:10px">{{ obj.remark|linebreaksbr }}</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

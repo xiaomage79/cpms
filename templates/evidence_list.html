@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}证据库 · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<strong>基础数据</strong> / 证据库{% endblock %}
+{% block content %}
+<div class="card-head">
+  <h1>证据材料</h1>
+  <a class="btn btn-primary" href="{% url 'evidence_add' %}{% if assessment_id %}?assessment={{ assessment_id }}{% endif %}">+ 登记证据</a>
+</div>
+<form class="filters" method="get">
+  <div class="form-row">
+    <label>测评任务</label>
+    <select name="assessment" onchange="this.form.submit()">
+      <option value="">全部</option>
+      {% for a in assessments %}
+        <option value="{{ a.pk }}" {% if assessment_id == a.pk|stringformat:"s" %}selected{% endif %}>
+          {{ a.code }} · {{ a.system.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-row grow">
+    <label>搜索</label>
+    <input type="text" name="q" value="{{ q }}" placeholder="证据编号 / 名称">
+  </div>
+  <div class="form-row">
+    <label>状态</label>
+    <select name="status">
+      <option value="">全部</option>
+      <option value="active" {% if status == 'active' %}selected{% endif %}>有效</option>
+      <option value="void" {% if status == 'void' %}selected{% endif %}>已作废</option>
+    </select>
+  </div>
+  <button class="btn" type="submit">查询</button>
+</form>
+
+<div class="card tight">
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr>
+      <th style="width:160px">证据编号</th><th>名称</th><th>类别</th><th>安全类</th>
+      <th class="num">附件</th><th class="num">关联项</th><th>状态</th><th>操作</th>
+    </tr></thead>
+    <tbody>
+    {% for e in rows %}
+      <tr>
+        <td class="mono"><a href="{% url 'evidence_detail' e.pk %}">{{ e.evidence_no }}</a></td>
+        <td>{{ e.name }}</td>
+        <td class="small">{{ e.get_category_display }}</td>
+        <td class="small">{{ e.sec_class.code|default:"—" }}</td>
+        <td class="num">{{ e.n_files }}</td>
+        <td class="num">{{ e.n_links }}</td>
+        <td>{% if e.status == 'active' %}<span class="badge badge-ok">有效</span>
+            {% else %}<span class="badge badge-na">已作废</span>{% endif %}</td>
+        <td class="actions">
+          <a class="btn btn-sm" href="{% url 'evidence_detail' e.pk %}">查看</a>
+          <a class="btn btn-sm" href="{% url 'evidence_edit' e.pk %}">编辑</a>
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="8" class="empty">暂无证据材料</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

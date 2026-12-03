@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}系统配置 · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<strong>系统管理</strong> / 系统配置{% endblock %}
+{% block content %}
+<h1>系统配置</h1>
+<form method="post" class="card">
+  {% csrf_token %}
+  <h2>基本信息</h2>
+  <div class="form-grid">
+    <div class="form-row">
+      <label>系统展示名</label>
+      <input type="text" name="system_name" value="{{ cfg.system_name }}" maxlength="100">
+      <div class="hint muted small">
+        {% if caps.brand %}展示名以「<a class="link" href="{% url 'brand_settings' %}">品牌设置</a>」为准；
+        该处留空时才回落此值。两处同时填写会以品牌名称为准。{% else %}系统展示名，用于页面标题与报告封面。{% endif %}
+      </div>
+    </div>
+    <div class="form-row">
+      <label>测评机构名称（报告封面）</label>
+      <input type="text" name="agency_name" value="{{ cfg.agency_name }}" maxlength="200">
+    </div>
+    <div class="form-row">
+      <label>报告水印文案</label>
+      <input type="text" name="watermark_text" value="{{ cfg.watermark_text }}" maxlength="100">
+    </div>
+  </div>
+
+  <h2 style="margin-top:20px">编号规则</h2>
+  <div class="form-grid-3">
+    <div class="form-row">
+      <label>证据编号规则</label>
+      <input type="text" value="任务编号-章节号-本章节序号" disabled>
+    </div>
+    <div class="form-row">
+      <label>差距编号前缀</label>
+      <input type="text" name="gap_prefix" value="{{ cfg.gap_prefix }}" maxlength="10">
+    </div>
+  </div>
+  <div class="hint muted small" style="margin-bottom:16px">
+    规则修改只对新生成编号生效，历史编号不变。证据编号由「测评任务编号 + 安全类章节号 + 本章节序号」组成，
+    形如 AS2026-001-04-001，序号在「任务 + 安全类」内独立连续；证据只能关联所属任务的测评项。
+  </div>
+
+  <h2>判定阈值</h2>
+  <div class="form-grid-3">
+    <div class="form-row">
+      <label>控制点「符合」下界</label>
+      <input type="text" name="conform_threshold" value="{{ cfg.conform_threshold }}">
+    </div>
+    <div class="form-row">
+      <label>「基本符合」下界</label>
+      <input type="text" name="basic_threshold" value="{{ cfg.basic_threshold }}">
+    </div>
+    <div class="form-row">
+      <label>关键项一票否决</label>
+      <label class="checkline" style="display:block;padding-top:8px">
+        <input type="checkbox" name="veto_on_key_item" {% if cfg.veto_on_key_item %}checked{% endif %}> 启用
+      </label>
+    </div>
+    <div class="form-row">
+      <label>结论「优」下界</label>
+      <input type="text" name="conclusion_excellent" value="{{ cfg.conclusion_excellent }}">
+    </div>
+    <div class="form-row">
+      <label>结论「良」下界</label>
+      <input type="text" name="conclusion_good" value="{{ cfg.conclusion_good }}">
+    </div>
+    <div class="form-row">
+      <label>结论「中」下界</label>
+      <input type="text" name="conclusion_medium" value="{{ cfg.conclusion_medium }}">
+    </div>
+  </div>
+
+  <h2>附件上传</h2>
+  <div class="form-grid">
+    <div class="form-row">
+      <label>单文件上限（MB）</label>
+      <input type="number" name="upload_max_size" value="{{ cfg.upload_max_size }}" min="1" max="200">
+    </div>
+    <div class="form-row">
+      <label>扩展名白名单</label>
+      <input type="text" name="upload_ext_whitelist" value="{{ cfg.upload_ext_whitelist }}">
+    </div>
+  </div>
+
+  <div class="actions" style="margin-top:12px">
+    <button class="btn btn-primary" type="submit">保存配置</button>
+    <span class="muted small">最后修改：{{ cfg.updated_at|date:"Y-m-d H:i" }}{% if cfg.updated_by %} · {{ cfg.updated_by.display_name }}{% endif %}</span>
+  </div>
+</form>
+{% endblock %}

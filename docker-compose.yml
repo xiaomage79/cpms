@@ -1,0 +1,25 @@
+services:
+  cpms:
+    image: registry.cn-hangzhou.aliyuncs.com/myopensoftware/cpms-base:3.4
+    container_name: cpms
+    ports:
+      - "8001:8001"
+    volumes:
+      - cpms_data:/app/data
+      - cpms_media:/app/media
+    environment:
+      # 留空则首启随机生成，只在容器日志里打印一次
+      CPMS_ADMIN_PASSWORD: ${CPMS_ADMIN_PASSWORD:-}
+      # 被反向代理时补上实际访问地址，避免 CSRF 校验拦截
+      # CPMS_CSRF_TRUSTED_ORIGINS: http://cpms.example.com
+      # CPMS_ALLOWED_HOSTS: cpms.example.com
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  cpms_data:
+  cpms_media:

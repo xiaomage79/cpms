@@ -1,0 +1,25 @@
+# 版本库与虚拟环境
+.git
+.gitignore
+.venv
+__pycache__
+*.py[cod]
+.pytest_cache
+
+# 运行时数据：镜像内从干净种子库重建，绝不拷本机库与附件
+db/
+media/
+staticfiles/
+logs/
+tmp/
+backups/
+.tmpshot/
+
+# 本地配置与凭据：口令、内网地址一律不进镜像
+.env
+*.log
+Typora_Hook_Log.txt
+
+# 开发文档（镜像不需要）
+*.md
+!seed_media/docs_map.json

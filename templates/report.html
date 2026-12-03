@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+{% block title %}报告 {{ a.code }} · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'assessment_list' %}">测评任务</a> /
+  <a href="{% url 'assessment_detail' a.pk %}">{{ a.code }}</a> / 报告{% endblock %}
+{% block content %}
+<div class="actions no-print" style="margin-bottom:12px">
+  <a class="btn {% if view == 'simple' %}btn-primary{% endif %}" href="{% url 'assessment_report' a.pk %}?view=simple">简版</a>
+  {% if caps.report_full %}
+  <a class="btn {% if view == 'full' %}btn-primary{% endif %}" href="{% url 'assessment_report' a.pk %}?view=full">完整版（GB/T 28448 结构）</a>
+  {% endif %}
+  <a class="btn" href="{% url 'assessment_report_download' a.pk 'simple' 'docx' %}">简版 Word</a>
+  <a class="btn" href="{% url 'assessment_report_download' a.pk 'simple' 'pdf' %}">简版 PDF</a>
+  {% if caps.report_full %}
+  <a class="btn" href="{% url 'assessment_report_download' a.pk 'full' 'docx' %}">完整版 Word</a>
+  <a class="btn" href="{% url 'assessment_report_download' a.pk 'full' 'pdf' %}">完整版 PDF</a>
+  {% endif %}
+  {% if caps.evidence_package %}
+  <a class="btn" href="{% url 'assessment_evidence_zip' a.pk %}">导出证据包</a>
+  {% endif %}
+  <a class="btn" href="{% url 'assessment_detail' a.pk %}">返回概览</a>
+</div>
+
+<div class="report">
+  <h1>{{ site_name }}</h1>
+  <div class="sub">
+    网络安全等级保护测评报告（{% if view == 'full' %}完整版{% else %}简版{% endif %}·初稿）<br>
+    {% if cfg_agency %}{{ cfg_agency }}　{% endif %}{{ today }}
+  </div>
+
+  {% if view == 'full' %}
+  <h2>1 测评概述</h2>
+  <p class="small muted">被测对象：{{ a.system.name }}（{{ a.system.code }}）；所属单位：{{ a.system.unit.name }}；
+    等级：第 {{ a.level }} 级；任务编号：{{ a.code }}；测评类型：{{ a.get_assess_type_display }}；
+    依据标准：{{ a.std_version.std_no }} 及 GB/T 28448-2019。</p>
+  <h2>2 测评对象、方法与过程</h2>
+  <p class="small muted">测评对象为定级对象承载的应用、设备与管理活动；采用访谈、核查与测试验证相结合，
+    判定结果由测评项填报推导，不手工调分。</p>
+  <h2>3 单项测评结果</h2>
+  <table class="table">
+    <thead><tr><th>小编号</th><th>条款号</th><th>测评项</th><th>判定</th><th>安全措施</th></tr></thead>
+    <tbody>
+    {% for r in item_rows %}
+      <tr><td class="mono small">{{ r.code }}</td><td class="small">{{ r.clause }}</td>
+        <td class="small">{{ r.title }}</td><td class="small">{{ r.result }}</td>
+        <td class="small">{{ r.measure|truncatechars:180 }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <h2>4 整体测评</h2>
+  <p class="small muted">从安全控制点、控制点间关联、区域间关联三个层面进行整体测评，详见后续各类得分率与控制点判定。</p>
+  <h2>5 安全风险分析与整改建议</h2>
+  {% endif %}
+
+  <table class="table">
+    <tr><td style="width:26%">定级对象</td><td>{{ a.system.name }}（{{ a.system.code }}）</td></tr>
+    <tr><td>所属单位</td><td>{{ a.system.unit.name }}</td></tr>
+    <tr><td>安全保护等级</td><td>第 {{ a.level }} 级</td></tr>
+    <tr><td>测评任务编号</td><td>{{ a.code }}</td></tr>
+    <tr><td>测评类型</td><td>{{ a.get_assess_type_display }}</td></tr>
+    <tr><td>依据标准</td><td>{{ a.std_version.std_no }} {{ a.std_version.name }}</td></tr>
+  </table>
+
+  <h2>一、测评结论</h2>
+  <table class="table">
+    <tr><td style="width:26%">综合得分率</td><td><strong>{{ score }}</strong></td></tr>
+    <tr><td>结论档位</td><td>{{ a.conclusion_label }}</td></tr>
+    <tr><td>统计口径</td><td>
+      纳入 {{ data.counts.total }} 项，适用 {{ data.counts.applicable }} 项；
+      符合 {{ data.counts.conform }}、部分符合 {{ data.counts.partial }}、不符合 {{ data.counts.nonconform }}、
+      不适用 {{ data.counts.na }}、未判定 {{ data.counts.unjudged }}。
+    </td></tr>
+    {% if data.key_veto %}
+    <tr><td>一票否决</td><td>存在关键项判定为「不符合」，结论最高为「中」。</td></tr>
+    {% endif %}
+  </table>
+  <p class="small muted">结论由系统按配置阈值计算，仅供参考；最终结论以测评机构出具的正式报告为准。</p>
+
+  <h2>二、各类得分率</h2>
+  <table class="table">
+    <thead><tr><th>安全类</th><th>部分</th><th class="num">适用项</th><th class="num">符合</th>
+      <th class="num">部分</th><th class="num">不符合</th><th class="num">得分率</th></tr></thead>
+    <tbody>
+    {% for c in class_rows %}
+      <tr>
+        <td>{{ c.class.code }} {{ c.class.name }}</td>
+        <td>{{ c.class.part_label }}</td>
+        <td class="num">{{ c.applicable }}</td>
+        <td class="num">{{ c.conform }}</td>
+        <td class="num">{{ c.partial }}</td>
+        <td class="num">{{ c.nonconform }}</td>
+        <td class="num">{{ c.rate|floatformat:4 }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  <h2>三、控制点判定</h2>
+  <table class="table">
+    <thead><tr><th>控制点</th><th class="num">适用</th><th class="num">得分率</th><th>判定</th></tr></thead>
+    <tbody>
+    {% for c in controls %}
+      <tr>
+        <td>{{ c.control.code }} {{ c.control.name }}</td>
+        <td class="num">{{ c.applicable }}</td>
+        <td class="num">{% if c.rate is None %}—{% else %}{{ c.rate|floatformat:4 }}{% endif %}</td>
+        <td>{{ c.verdict }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  <h2>四、差距与整改建议</h2>
+  <table class="table">
+    <thead><tr><th style="width:16%">编号</th><th>关联测评项</th><th style="width:8%">风险</th><th>差距描述</th><th>整改建议</th></tr></thead>
+    <tbody>
+    {% for g in gaps %}
+      <tr>
+        <td class="mono small">{{ g.gap_no }}</td>
+        <td class="small">{{ g.assess_item.item.code }}</td>
+        <td>{{ g.risk_label }}</td>
+        <td class="small">{{ g.description }}</td>
+        <td class="small">{{ g.suggestion|default:"—" }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5">无</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  <h2>五、证据材料清单</h2>
+  <table class="table">
+    <thead><tr><th style="width:18%">编号</th><th>名称</th><th>类别</th><th class="num">附件</th><th class="num">关联项</th></tr></thead>
+    <tbody>
+    {% for e in evidences %}
+      <tr>
+        <td class="mono small">{{ e.evidence_no }}</td>
+        <td>{{ e.name }}</td>
+        <td>{{ e.category_label }}</td>
+        <td class="num">{{ e.files.count }}</td>
+        <td class="num">{{ e.links.count }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5">无</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  {% if policy_evidences %}
+  <h3>补充证据：制度管理材料（不计入证据编号）</h3>
+  <table class="table">
+    <thead><tr>
+      <th style="width:16%">制度编号</th><th>制度名称</th><th style="width:12%">版本</th>
+      <th style="width:16%">发布日期</th><th class="num" style="width:12%">依据条款</th>
+    </tr></thead>
+    <tbody>
+    {% for row in policy_evidences %}
+      <tr>
+        <td class="mono small">{{ row.doc.code }}</td>
+        <td>{{ row.doc.name }}
+          <div class="small muted">{{ row.doc.document_name }}</div></td>
+        <td>{{ row.doc.version|default:"—" }}</td>
+        <td>{{ row.doc.publish_date|date:"Y-m-d"|default:"—" }}</td>
+        <td class="num">{{ row.items }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  {% if staff_evidences %}
+  <h3>补充证据：人员管理材料（不计入证据编号）</h3>
+  <table class="table">
+    <thead><tr>
+      <th style="width:12%">人员</th><th>事项名称</th><th style="width:12%">材料类型</th>
+      <th style="width:16%">所属单位 / 应用</th><th style="width:14%">记录日期</th>
+      <th class="num" style="width:12%">依据条款</th>
+    </tr></thead>
+    <tbody>
+    {% for row in staff_evidences %}
+      <tr>
+        <td>{{ row.doc.person_name }}</td>
+        <td>{{ row.doc.title }}
+          <div class="small muted">{{ row.doc.document_name }}</div></td>
+        <td>{{ row.doc.type_label }}</td>
+        <td class="small">{{ row.doc.unit.name }}{% if row.doc.app %} / {{ row.doc.app.name }}{% endif %}</td>
+        <td>{{ row.doc.record_date|date:"Y-m-d"|default:"—" }}</td>
+        <td class="num">{{ row.items }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  {% if run_evidences %}
+  <h3>补充证据：审批流程单（不计入证据编号）</h3>
+  <table class="table">
+    <thead><tr>
+      <th style="width:12%">流程编号</th><th>流程单标题</th><th style="width:12%">涉及人员</th>
+      <th style="width:16%">所属单位 / 应用</th><th style="width:14%">办结时间</th>
+      <th class="num" style="width:12%">依据条款</th>
+    </tr></thead>
+    <tbody>
+    {% for row in run_evidences %}
+      <tr>
+        <td class="mono small">{{ row.doc.process.code }}</td>
+        <td>{{ row.doc.title }}
+          <div class="small muted">{{ row.doc.process.name }}</div></td>
+        <td>{{ row.doc.person_name|default:"—" }}</td>
+        <td class="small">{{ row.doc.unit.name }}{% if row.doc.app %} / {{ row.doc.app.name }}{% endif %}</td>
+        <td>{{ row.doc.finished_at|date:"Y-m-d"|default:"—" }}</td>
+        <td class="num">{{ row.items }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  {% if process_evidences %}
+  <h3>补充证据：业务流程（不计入证据编号）</h3>
+  <table class="table">
+    <thead><tr>
+      <th style="width:16%">流程编号</th><th>流程名称</th><th style="width:10%">版本</th>
+      <th style="width:12%">环节 / 审批</th><th style="width:14%">发布日期</th>
+      <th class="num" style="width:12%">依据条款</th>
+    </tr></thead>
+    <tbody>
+    {% for row in process_evidences %}
+      <tr>
+        <td class="mono small">{{ row.doc.code }}</td>
+        <td>{{ row.doc.name }}
+          {% if row.doc.policy %}<div class="small muted">配套制度：{{ row.doc.policy.code }} {{ row.doc.policy.name }}</div>{% endif %}</td>
+        <td>{{ row.doc.version|default:"—" }}</td>
+        <td>{{ row.doc.step_count }} / {{ row.doc.gate_count }}</td>
+        <td>{{ row.doc.publish_date|date:"Y-m-d"|default:"—" }}</td>
+        <td class="num">{{ row.items }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>
+{% endblock %}

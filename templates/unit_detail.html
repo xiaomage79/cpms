@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}{{ obj.name }} · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'unit_list' %}">单位管理</a> / {{ obj.name }}{% endblock %}
+{% block content %}
+<div class="card-head">
+  <div>
+    <h1>{{ obj.name }}</h1>
+    <div class="muted small mono">{{ obj.code }} ｜ {{ obj.status_label }}</div>
+  </div>
+  <div class="actions">
+    <a class="btn btn-primary" href="{% url 'system_add' %}?unit={{ obj.pk }}">+ 新增定级对象</a>
+    <a class="btn" href="{% url 'unit_edit' obj.pk %}">编辑单位</a>
+    <a class="btn" href="{% url 'unit_list' %}">返回列表</a>
+  </div>
+</div>
+
+<div class="kpis">
+  <div class="kpi"><div class="k">定级对象</div><div class="v">{{ stats.systems }}</div></div>
+  <div class="kpi"><div class="k">测评任务</div><div class="v">{{ stats.assessments }}</div></div>
+  <div class="kpi"><div class="k">进行中</div><div class="v">{{ stats.running }}</div></div>
+  <div class="kpi"><div class="k">已完成</div><div class="v">{{ stats.done }}</div></div>
+</div>
+
+<div class="split">
+  <div class="card">
+    <h2>基本信息</h2>
+    <dl class="kv">
+      <dt>单位编码</dt><dd class="mono">{{ obj.code }}</dd>
+      <dt>联系人</dt><dd>{{ obj.contact|default:"—" }}</dd>
+      <dt>联系电话</dt><dd>{{ obj.phone|default:"—" }}</dd>
+      <dt>状态</dt><dd>{{ obj.status_label }}</dd>
+      <dt>备注</dt><dd>{{ obj.description|default:"—"|linebreaksbr }}</dd>
+      <dt>创建时间</dt><dd class="mono">{{ obj.created_at|date:"Y-m-d H:i" }}</dd>
+    </dl>
+  </div>
+
+  <div class="card">
+    <h2>名下定级对象</h2>
+    {% if systems %}
+    <table class="table">
+      <thead><tr><th>系统名称</th><th class="num">等级</th><th class="num">任务</th><th>状态</th><th></th></tr></thead>
+      <tbody>
+      {% for s in systems %}
+        <tr>
+          <td><a class="link" href="{% url 'system_detail' s.pk %}">{{ s.name }}</a>
+            <div class="small muted mono">{{ s.code }}</div></td>
+          <td class="num">{{ s.level }}</td>
+          <td class="num">{{ s.assess_count }}</td>
+          <td class="small">{{ s.get_status_display }}</td>
+          <td class="actions"><a class="btn btn-sm" href="{% url 'assessment_add' %}?system={{ s.pk }}">发起测评</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <div class="empty">该单位下暂无定级对象</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <h2>最近测评任务</h2>
+  {% if assessments %}
+  <table class="table">
+    <thead><tr><th>任务编号</th><th>定级对象</th><th>类型</th><th>状态</th><th class="num">得分率</th><th>开始日期</th></tr></thead>
+    <tbody>
+    {% for a in assessments %}
+      <tr>
+        <td class="mono"><a class="link" href="{% url 'assessment_detail' a.pk %}">{{ a.code }}</a></td>
+        <td>{{ a.system.name }}</td>
+        <td class="small">{{ a.get_assess_type_display }}</td>
+        <td class="small">{{ a.get_status_display }}</td>
+        <td class="num">{{ a.score_rate|floatformat:2|default:"—" }}</td>
+        <td class="small mono">{{ a.start_date|date:"Y-m-d"|default:"—" }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <div class="empty">暂无测评任务</div>
+  {% endif %}
+</div>
+{% endblock %}

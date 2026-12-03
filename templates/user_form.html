@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{% if obj %}编辑用户{% else %}新增用户{% endif %} · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'user_list' %}">用户管理</a> / {% if obj %}{{ obj.username }}{% else %}新增{% endif %}{% endblock %}
+{% block content %}
+<h1>{% if obj %}编辑用户：{{ obj.username }}{% else %}新增用户{% endif %}</h1>
+<form method="post" class="card" style="max-width:760px">
+  {% csrf_token %}
+  <div class="form-grid">
+    <div class="form-row">
+      <label>用户名 <span style="color:#b91c1c">*</span></label>
+      <input type="text" name="username" value="{{ obj.username|default:'' }}" required maxlength="150"
+             {% if obj %}readonly{% endif %}>
+    </div>
+    <div class="form-row">
+      <label>真实姓名</label>
+      <input type="text" name="real_name" value="{{ obj.real_name|default:'' }}" maxlength="50">
+    </div>
+    <div class="form-row">
+      <label>角色</label>
+      <select name="role">
+        <option value="assessor" {% if not obj or obj.role == 'assessor' %}selected{% endif %}>测评员（填报）</option>
+        <option value="reviewer" {% if obj and obj.role == 'reviewer' %}selected{% endif %}>复核员（审核）</option>
+        <option value="admin" {% if obj and obj.role == 'admin' %}selected{% endif %}>管理员</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label>所属单位</label>
+      <select name="unit">
+        <option value="">不绑定</option>
+        {% for u in units %}
+          <option value="{{ u.pk }}" {% if obj and obj.unit_id == u.pk %}selected{% endif %}>{{ u.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-row">
+      <label>密码{% if obj %}（留空不修改）{% else %} <span style="color:#b91c1c">*</span>{% endif %}</label>
+      <input type="password" name="password" {% if not obj %}required{% endif %} minlength="8">
+    </div>
+    <div class="form-row">
+      <label>账号状态</label>
+      <div class="checkline" style="padding-top:8px">
+        <label><input type="checkbox" name="is_active" {% if not obj or obj.is_active %}checked{% endif %}> 启用</label>
+        <label><input type="checkbox" name="is_locked" {% if obj and obj.is_locked %}checked{% endif %}> 锁定</label>
+      </div>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="btn btn-primary" type="submit">保存</button>
+    <a class="btn" href="{% url 'user_list' %}">取消</a>
+  </div>
+</form>
+{% endblock %}

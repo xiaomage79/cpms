@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}新建测评任务 · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'assessment_list' %}">测评任务</a> / 新建{% endblock %}
+{% block content %}
+<h1>新建测评任务</h1>
+<form method="post" class="card" style="max-width:900px">
+  {% csrf_token %}
+  <div class="form-grid">
+    <div class="form-row">
+      <label>定级对象 <span style="color:#b91c1c">*</span></label>
+      <select name="system" id="systemSelect" required>
+        <option value="">请选择</option>
+        {% for s in systems %}
+          <option value="{{ s.pk }}" data-level="{{ s.level }}" data-ext="{{ s.extension_types }}"
+                  data-unit="{{ s.unit.name }}" {% if preset_system == s.pk|stringformat:"s" %}selected{% endif %}>
+            {{ s.name }}（{{ s.unit.name }} · {{ s.level }} 级）
+          </option>
+        {% endfor %}
+      </select>
+      <div class="hint">等级与扩展要求默认继承定级对象，可覆盖</div>
+    </div>
+    <div class="form-row">
+      <label>标准版本 <span style="color:#b91c1c">*</span></label>
+      <select name="std_version" required>
+        {% for s in stds %}
+          <option value="{{ s.pk }}" {% if s.is_current %}selected{% endif %}>{{ s.std_no }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-row">
+      <label>本次测评等级 <span style="color:#b91c1c">*</span></label>
+      <select name="level" id="levelSelect">
+        <option value="1">1 级</option>
+        <option value="2">2 级</option>
+        <option value="3" selected>3 级</option>
+        <option value="4">4 级</option>
+      </select>
+      <div class="hint">V3.2 起一 / 二 / 三 / 四级均可建任务；条款为要点摘编，逐字原文可 Excel 导入覆盖</div>
+    </div>
+    <div class="form-row">
+      <label>测评类型</label>
+      <select name="assess_type">
+        <option value="initial">首次测评</option>
+        <option value="annual">年度测评</option>
+        <option value="retest">复测</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label>测评机构</label>
+      <input type="text" name="agency" maxlength="200" placeholder="如：某某测评技术有限公司">
+    </div>
+    <div class="form-row">
+      <label>等级覆盖原因</label>
+      <input type="text" name="level_override_reason" maxlength="200"
+             placeholder="本次等级与定级对象不一致时必填">
+    </div>
+    <div class="form-row">
+      <label>开始日期</label>
+      <input type="date" name="start_date">
+    </div>
+    <div class="form-row">
+      <label>结束日期</label>
+      <input type="date" name="end_date">
+    </div>
+  </div>
+
+  <div class="form-row">
+    <label>纳入的扩展要求</label>
+    <div class="checkline">
+      <label><input type="checkbox" name="extension_types" value="cloud"> 云计算</label>
+      <label><input type="checkbox" name="extension_types" value="mobile"> 移动互联</label>
+      <label><input type="checkbox" name="extension_types" value="iot"> 物联网</label>
+      <label><input type="checkbox" name="extension_types" value="ics"> 工业控制</label>
+      <label><input type="checkbox" name="extension_types" value="bigdata"> 大数据</label>
+    </div>
+    <div class="hint" id="extHint">不勾选则按定级对象的扩展要求纳入；本期条款库为通用要求。</div>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-primary" type="submit">创建并生成测评项清单</button>
+    <a class="btn" href="{% url 'assessment_list' %}">取消</a>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+  const sel = document.getElementById('systemSelect');
+  sel.addEventListener('change', () => {
+    const opt = sel.selectedOptions[0];
+    if (!opt || !opt.value) return;
+    const ext = (opt.dataset.ext || '').split(',').filter(Boolean);
+    document.querySelectorAll('input[name=extension_types]').forEach(cb => {
+      cb.checked = ext.includes(cb.value);
+    });
+  });
+</script>
+{% endblock %}

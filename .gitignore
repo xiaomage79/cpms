@@ -1,0 +1,36 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# 运行时产物（不进版本库）
+staticfiles/
+media/
+logs/
+*.log
+.env
+
+# SQLite 库与安装 ID（V3.1）
+db/*.sqlite3
+db/*.sqlite3-*
+db/installation.id
+
+# 备份与临时产物
+backups/
+tmp/
+.tmpshot/
+Typora_Hook_Log.txt
+
+# 随镜像分发的原文（受版权保护，不入公开仓库）
+seed_media/*/*.pdf
+seed_media/*/*.docx
+
+# 导出包
+*.tar.gz
+*.tar

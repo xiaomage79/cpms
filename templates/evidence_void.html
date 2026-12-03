@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}作废证据 {{ obj.evidence_no }} · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'evidence_list' %}">证据库</a> /
+  <a href="{% url 'evidence_detail' obj.pk %}">{{ obj.evidence_no }}</a> / 作废{% endblock %}
+{% block content %}
+<h1>作废证据 {{ obj.evidence_no }}</h1>
+<div class="card" style="max-width:680px">
+  <p>作废后该证据不再出现在可选列表中，但编号保留、记录保留，已建立的关联不受影响。</p>
+  <form method="post">
+    {% csrf_token %}
+    <div class="form-row">
+      <label>作废理由 <span style="color:#b91c1c">*</span></label>
+      <textarea name="void_reason" rows="3" required placeholder="如：材料已过期，被 2026 版制度替代"></textarea>
+    </div>
+    <div class="actions">
+      <button class="btn btn-danger" type="submit">确认作废</button>
+      <a class="btn" href="{% url 'evidence_detail' obj.pk %}">取消</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

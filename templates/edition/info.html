@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}版本信息 · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<strong>系统管理</strong> / 版本信息{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-head">
+    <h1>版本信息</h1>
+    {% if switch_allowed %}
+    <div class="actions">
+      {% for code, name, current, configured in editions %}
+        {% if current %}
+          <span class="badge badge-ok">{{ name }}（当前）</span>
+        {% else %}
+          <form method="post" action="{% url 'edition_switch' code %}" class="inline">{% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <button class="btn" type="submit">切到{{ name }}</button>
+          </form>
+        {% endif %}
+      {% endfor %}
+      {% if configured != edition %}
+      <form method="post" action="{% url 'edition_follow_config' %}" class="inline">{% csrf_token %}
+        <button class="btn" type="submit">跟随配置（{{ configured_label }}）</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+  <p class="muted small">当前生效：<b>{{ edition_label }}</b> · 启动配置：<b>{{ configured_label }}</b>{% if switch_allowed %} · 切换仅对当前浏览器生效，退出登录后失效{% endif %}</p>
+</div>
+
+<div class="grid-2" style="margin-top:12px">
+  <div class="card tight">
+    <h2>能力矩阵</h2>
+    <table class="table"><thead><tr><th>能力</th><th>本版本</th><th>开放版本</th></tr></thead><tbody>
+      {% for cap, enabled, versions in cap_matrix %}
+      <tr><td class="mono">{{ cap }}</td><td>{% if enabled %}<span class="badge badge-ok">开放</span>{% else %}<span class="badge">关闭</span>{% endif %}</td><td class="muted">{{ versions }}</td></tr>
+      {% endfor %}
+    </tbody></table>
+  </div>
+  <div class="card tight">
+    <h2>基础版能力</h2>
+    <ul>{% for item in always_on %}<li>{{ item }}</li>{% endfor %}</ul>
+    <h2 style="margin-top:14px">专业版起开放</h2>
+    <ul>{% for item in pro_only %}<li>{{ item }}</li>{% endfor %}</ul>
+    {% if pro_data %}
+    <div class="msg msg-info" style="margin-top:12px">
+      当前库中仍有专业版数据：{% for k, v in pro_data.items %}{{ k }} {{ v }} 条{% if not forloop.last %}、{% endif %}{% endfor %}。
+      切回专业版即可继续使用，数据未被删除。
+    </div>
+    {% endif %}
+    <p class="muted small">菜单共 {{ menu_total }} 项；三版本按能力裁剪，未开放页面重定向并提示、下载类返回 404。</p>
+    <h2 style="margin-top:14px">数据库</h2>
+    <p class="small">由启动环境变量 <code>CPMS_DB</code> 决定，会话切版本不改变数据库：<code>base</code> 默认 SQLite、<code>pro/dev</code> 默认 MySQL。</p>
+  </div>
+</div>
+{% endblock %}

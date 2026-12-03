@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}任务成员 {{ a.code }} · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'assessment_list' %}">测评任务</a> /
+  <a href="{% url 'assessment_detail' a.pk %}">{{ a.code }}</a> / 成员{% endblock %}
+{% block content %}
+<h1>任务成员授权</h1>
+<p class="muted small">测评与复核分离：同一任务的测评员不能同时是复核员（管理员除外）。</p>
+<form method="post" class="card">
+  {% csrf_token %}
+  <div class="split">
+    <div>
+      <h2>测评员（填报）</h2>
+      <div class="checkline" style="flex-direction:column;gap:8px">
+        {% for u in users %}
+          <label><input type="checkbox" name="assessors" value="{{ u.pk }}"
+            {% if u.pk in assessor_ids %}checked{% endif %}>
+            {{ u.display_name }}（{{ u.username }} · {{ u.get_role_display }}）</label>
+        {% endfor %}
+      </div>
+    </div>
+    <div>
+      <h2>复核员（审核）</h2>
+      <div class="checkline" style="flex-direction:column;gap:8px">
+        {% for u in users %}
+          <label><input type="checkbox" name="reviewers" value="{{ u.pk }}"
+            {% if u.pk in reviewer_ids %}checked{% endif %}>
+            {{ u.display_name }}（{{ u.username }} · {{ u.get_role_display }}）</label>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="actions" style="margin-top:16px">
+    <button class="btn btn-primary" type="submit">保存成员</button>
+    <a class="btn" href="{% url 'assessment_detail' a.pk %}">返回</a>
+  </div>
+</form>
+{% endblock %}

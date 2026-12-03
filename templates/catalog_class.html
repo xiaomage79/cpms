@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{{ cls.code }} {{ cls.name }} · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'catalog_home' %}">条款库</a> / {{ cls.code }} {{ cls.name }}{% endblock %}
+{% block content %}
+<div class="card-head">
+  <div>
+    <h1 style="margin-bottom:2px">{{ cls.code }} {{ cls.name }}</h1>
+    <div class="muted small">
+      {{ cls.part_label }} ｜ 控制点 {{ controls|length }} 个 ｜
+      测评项 {{ cls.items.count }} 条 ｜ 权重 {{ weight.weight|default:"未设置" }}
+    </div>
+  </div>
+  <a class="btn" href="{% url 'catalog_home' %}">返回条款库</a>
+</div>
+
+{% for c in controls %}
+<div class="card">
+  <div class="card-head">
+    <h2 style="font-size:15px">{{ c.code }} {{ c.name }}
+      <span class="muted small" style="font-weight:400">（{{ c.items.count }} 项）</span>
+    </h2>
+  </div>
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr>
+      <th style="width:120px">编号</th><th>要求要点</th>
+      <th style="width:70px">程度</th><th style="width:80px">方式</th>
+      <th style="width:60px">条款号</th><th style="width:60px"></th>
+    </tr></thead>
+    <tbody>
+    {% for it in c.items.all %}
+      <tr>
+        <td class="mono">{{ it.code }}</td>
+        <td>{{ it.requirement }}
+          {% if it.title != it.requirement %}<div class="small muted">{{ it.title }}</div>{% endif %}
+        </td>
+        <td>
+          {% if it.importance == 'key' %}<span class="badge badge-key">关键</span>
+          {% elif it.importance == 'important' %}<span class="badge badge-important">重要</span>
+          {% else %}<span class="badge badge-normal">一般</span>{% endif %}
+        </td>
+        <td class="small">{{ it.method_label }}</td>
+        <td class="mono small">{{ it.clause_no|default:"—" }}</td>
+        <td>{% if caps.clause_admin %}<a class="btn btn-sm" href="{% url 'item_edit' it.pk %}">编辑</a>{% else %}<span class="muted small">—</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% empty %}
+  <div class="card empty">该安全类下暂无控制点</div>
+{% endfor %}
+{% endblock %}

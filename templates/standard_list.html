@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}行业标准 · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<strong>信息中心</strong> / 行业标准{% endblock %}
+{% block content %}
+<div class="card-head">
+  <div>
+    <h1>行业标准</h1>
+    <div class="muted small">
+      共 {{ total }} 项{% if need_verify %}，其中 {{ need_verify }} 项待人工核对编号与日期{% endif %}。
+      标准按编号与主题维护，法律法规见「法律法规」。
+    </div>
+  </div>
+  {% if user.is_admin %}<a class="btn btn-primary" href="{% url 'standard_add' %}">+ 新增标准</a>{% endif %}
+</div>
+
+<form class="filters" method="get">
+  <div class="form-row grow">
+    <label>搜索</label>
+    <input type="text" name="q" value="{{ q }}" placeholder="标准编号 / 名称">
+  </div>
+  <div class="form-row">
+    <label>主题</label>
+    <select name="topic">
+      <option value="">全部</option>
+      {% for v, l in topics %}<option value="{{ v }}" {% if topic == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="form-row">
+    <label>状态</label>
+    <select name="status">
+      <option value="">全部</option>
+      {% for v, l in statuses %}<option value="{{ v }}" {% if status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+    </select>
+  </div>
+  <button class="btn" type="submit">查询</button>
+  {% if q or topic or status %}<a class="btn btn-ghost" href="{% url 'standard_list' %}">清空</a>{% endif %}
+</form>
+
+<div class="card tight">
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr>
+      <th style="width:150px">标准编号</th><th>标准名称</th><th style="width:90px">主题</th>
+      <th style="width:130px">实施日期</th><th style="width:80px">状态</th>
+      <th style="width:150px">文件</th><th style="width:120px">操作</th>
+    </tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td class="mono">{{ r.code }}{% if r.need_verify %}<div><span class="badge badge-warn">待核对</span></div>{% endif %}</td>
+        <td>
+          <strong>{{ r.name }}</strong>
+          <div class="small muted">{{ r.relation|truncatechars:66 }}</div>
+        </td>
+        <td class="small">{{ r.topic_label }}</td>
+        <td class="small mono">{{ r.effective_date|date:"Y-m-d"|default:"—" }}</td>
+        <td class="small">{{ r.status_label }}</td>
+        <td class="small">
+          {% if r.has_document %}
+            <a class="link" href="{% url 'standard_document' r.pk %}">下载</a>
+            <span class="muted" title="{{ r.document_name }}">{{ r.document_name|truncatechars:14 }}</span>
+          {% else %}<span class="muted">未上传</span>{% endif %}
+        </td>
+        <td class="actions">
+          {% if user.is_admin %}
+            <a class="btn btn-sm" href="{% url 'standard_edit' r.pk %}">编辑</a>
+            <a class="btn btn-sm btn-danger" href="{% url 'standard_delete' r.pk %}">删除</a>
+          {% else %}<span class="muted small">只读</span>{% endif %}
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="7" class="empty">没有匹配的标准</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<div class="hint muted small" style="margin-top:12px">
+  内置条目编号与日期取自全国标准信息公共服务平台等公开渠道，仍需人工复核后取消「待核对」标记。
+  标准原文涉及版权，系统只存机构自有的电子件，不提供公开下载。
+</div>
+{% endblock %}

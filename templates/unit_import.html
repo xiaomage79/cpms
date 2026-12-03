@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}批量导入单位 · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'unit_list' %}">单位管理</a> / 批量导入{% endblock %}
+{% block content %}
+<h1>批量导入单位</h1>
+<div class="split">
+  <div class="card">
+    <h2>导入</h2>
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="form-row">
+        <label>Excel 文件 <span class="muted small">（.xlsx，第一行为表头）</span></label>
+        <input type="file" name="file" accept=".xlsx,.xlsm" required>
+      </div>
+      <div class="actions" style="margin-top:12px">
+        <button class="btn btn-primary" type="submit">开始导入</button>
+        <a class="btn" href="{% url 'unit_template' %}">下载模板</a>
+        <a class="btn btn-ghost" href="{% url 'unit_list' %}">返回</a>
+      </div>
+    </form>
+    <div class="hint muted small" style="margin-top:14px">
+      按「单位编码」幂等：编码已存在则更新该条，不存在则新增。单位名称与编码均必填；
+      名称若已被其他编码占用，该行跳过并在结果中列出。
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>列定义</h2>
+    <table class="table">
+      <thead><tr><th>列</th><th>必填</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td>单位名称</td><td>是</td><td>不超过 200 字</td></tr>
+        <tr><td>单位编码</td><td>是</td><td>全局唯一，作为幂等键</td></tr>
+        <tr><td>联系人</td><td>否</td><td>—</td></tr>
+        <tr><td>联系电话</td><td>否</td><td>—</td></tr>
+        <tr><td>状态</td><td>否</td><td>填「启用」或「停用」，默认启用</td></tr>
+        <tr><td>备注</td><td>否</td><td>—</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if result %}
+<div class="card" style="margin-top:16px">
+  <h2>导入结果</h2>
+  <div class="kpis">
+    <div class="kpi"><div class="k">新增</div><div class="v">{{ result.created }}</div></div>
+    <div class="kpi"><div class="k">更新</div><div class="v">{{ result.updated }}</div></div>
+    <div class="kpi"><div class="k">跳过</div><div class="v">{{ result.skipped }}</div></div>
+  </div>
+  {% if result.errors %}
+  <h3 style="margin-top:14px">跳过的行</h3>
+  <ul class="small">
+    {% for e in result.errors %}<li class="muted">{{ e }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

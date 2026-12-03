@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}用户管理 · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<strong>系统管理</strong> / 用户管理{% endblock %}
+{% block content %}
+<div class="card-head">
+  <h1>用户管理</h1>
+  <a class="btn btn-primary" href="{% url 'user_add' %}">+ 新增用户</a>
+</div>
+<form class="filters" method="get">
+  <div class="form-row grow">
+    <label>搜索</label>
+    <input type="text" name="q" value="{{ q }}" placeholder="用户名 / 姓名">
+  </div>
+  <button class="btn" type="submit">查询</button>
+</form>
+
+<div class="card tight">
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>用户名</th><th>姓名</th><th>角色</th><th>所属单位</th><th>状态</th><th>最近登录</th><th>操作</th></tr></thead>
+    <tbody>
+    {% for u in rows %}
+      <tr>
+        <td class="mono">{{ u.username }}</td>
+        <td>{{ u.real_name|default:"—" }}</td>
+        <td>{% if u.role == 'admin' %}<span class="badge badge-bad">管理员</span>
+            {% elif u.role == 'reviewer' %}<span class="badge badge-warn">复核员</span>
+            {% else %}<span class="badge badge-info">测评员</span>{% endif %}</td>
+        <td>{{ u.unit.name|default:"—" }}</td>
+        <td>{% if not u.is_active %}<span class="badge badge-na">停用</span>
+            {% elif u.is_locked %}<span class="badge badge-bad">锁定</span>
+            {% else %}<span class="badge badge-ok">正常</span>{% endif %}</td>
+        <td class="small">{{ u.last_login|date:"Y-m-d H:i"|default:"—" }}</td>
+        <td><a class="btn btn-sm" href="{% url 'user_edit' u.pk %}">编辑</a></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="7" class="empty">暂无用户</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

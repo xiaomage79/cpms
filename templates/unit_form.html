@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}{% if obj %}编辑单位{% else %}新增单位{% endif %} · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'unit_list' %}">单位管理</a> / {% if obj %}编辑{% else %}新增{% endif %}{% endblock %}
+{% block content %}
+<h1>{% if obj %}编辑单位：{{ obj.name }}{% else %}新增单位{% endif %}</h1>
+<form method="post" class="card" style="max-width:820px">
+  {% csrf_token %}
+  <div class="form-grid">
+    <div class="form-row">
+      <label>单位名称 <span style="color:#b91c1c">*</span></label>
+      <input type="text" name="name" value="{{ obj.name|default:'' }}" required maxlength="200">
+    </div>
+    <div class="form-row">
+      <label>单位编码 <span style="color:#b91c1c">*</span></label>
+      <input type="text" name="code" value="{{ obj.code|default:'' }}" required maxlength="50">
+      <div class="hint">全局唯一，建议用统一社会信用代码简写</div>
+    </div>
+    <div class="form-row">
+      <label>联系人</label>
+      <input type="text" name="contact" value="{{ obj.contact|default:'' }}" maxlength="100">
+    </div>
+    <div class="form-row">
+      <label>联系电话</label>
+      <input type="text" name="phone" value="{{ obj.phone|default:'' }}" maxlength="30">
+    </div>
+  </div>
+  <div class="form-row">
+    <label>状态</label>
+    <select name="status">
+      <option value="1" {% if not obj or obj.status == 1 %}selected{% endif %}>启用</option>
+      <option value="0" {% if obj and obj.status == 0 %}selected{% endif %}>停用</option>
+    </select>
+  </div>
+  <div class="form-row">
+    <label>备注</label>
+    <textarea name="description">{{ obj.description|default:'' }}</textarea>
+  </div>
+  <div class="actions">
+    <button class="btn btn-primary" type="submit">保存</button>
+    <a class="btn" href="{% url 'unit_list' %}">取消</a>
+  </div>
+</form>
+{% endblock %}

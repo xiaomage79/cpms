@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}{% if obj %}编辑法规{% else %}新增法规{% endif %} · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'law_list' %}">法律法规</a> / {% if obj %}编辑{% else %}新增{% endif %}{% endblock %}
+{% block content %}
+<h1>{% if obj %}{{ obj.name }}{% else %}新增法规{% endif %}</h1>
+<form method="post" enctype="multipart/form-data" class="card">
+  {% csrf_token %}
+  <h2>基本信息</h2>
+  <div class="form-grid">
+    <div class="form-row">
+      <label>法规名称 <span class="req">*</span></label>
+      <input type="text" name="name" value="{{ obj.name|default:'' }}" maxlength="200" required>
+    </div>
+    <div class="form-row">
+      <label>文号</label>
+      <input type="text" name="doc_no" value="{{ obj.doc_no|default:'' }}" maxlength="100" placeholder="如 主席令第五十三号">
+    </div>
+    <div class="form-row">
+      <label>类型</label>
+      <select name="law_type">
+        {% for v, l in types %}<option value="{{ v }}" {% if obj.law_type == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-row">
+      <label>发布机关</label>
+      <input type="text" name="issuer" value="{{ obj.issuer|default:'' }}" maxlength="200">
+    </div>
+    <div class="form-row">
+      <label>发布日期</label>
+      <input type="date" name="publish_date" value="{{ obj.publish_date|date:'Y-m-d' }}">
+    </div>
+    <div class="form-row">
+      <label>施行日期</label>
+      <input type="date" name="effective_date" value="{{ obj.effective_date|date:'Y-m-d' }}">
+    </div>
+    <div class="form-row">
+      <label>效力状态</label>
+      <select name="status">
+        {% for v, l in statuses %}<option value="{{ v }}" {% if obj.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-row">
+      <label>官方来源链接</label>
+      <input type="text" name="source_url" value="{{ obj.source_url|default:'' }}" maxlength="300" placeholder="https://">
+    </div>
+  </div>
+
+  <h2 style="margin-top:18px">内容</h2>
+  <div class="form-row">
+    <label>要点摘要</label>
+    <textarea name="summary" rows="3">{{ obj.summary|default:'' }}</textarea>
+  </div>
+  <div class="form-row">
+    <label>与等级保护的关系</label>
+    <textarea name="relation" rows="3" placeholder="说明该法规约束哪些等保测评项">{{ obj.relation|default:'' }}</textarea>
+  </div>
+
+  <h2 style="margin-top:18px">法规原文</h2>
+  <div class="form-row">
+    <label>上传文件 <span class="muted small">（PDF / DOC / DOCX / TXT / MD / HTML / OFD，≤ 50MB）</span></label>
+    <input type="file" name="document" accept=".pdf,.doc,.docx,.txt,.md,.html,.htm,.ofd">
+  </div>
+  {% if obj and obj.has_document %}
+  <div class="hint muted small" style="display:flex;align-items:center;gap:10px">
+    当前文件：<a class="link" href="{% url 'law_document' obj.pk %}">{{ obj.document_name }}</a>
+    （{{ obj.document_size|filesizeformat }}，{{ obj.document_uploaded_at|date:"Y-m-d H:i" }}）
+  </div>
+  {% endif %}
+
+  <label class="checkline" style="margin-top:12px">
+    <input type="checkbox" name="need_verify" {% if not obj or obj.need_verify %}checked{% endif %}> 标记为「待人工核对」
+  </label>
+
+  <div class="actions" style="margin-top:16px">
+    <button class="btn btn-primary" type="submit">保存</button>
+    <a class="btn" href="{% url 'law_list' %}">返回列表</a>
+    {% if obj and obj.has_document %}
+    <span class="muted small">如需移除原文，保存后在列表页编辑时重新上传即可；删除入口见下</span>
+    {% endif %}
+  </div>
+</form>
+
+{% if obj and obj.has_document %}
+<form method="post" action="{% url 'law_document_delete' obj.pk %}" onsubmit="return confirm('确认移除该法规的原文文件？');" style="margin-top:10px">
+  {% csrf_token %}
+  <button class="btn btn-sm btn-danger" type="submit">移除原文</button>
+</form>
+{% endif %}
+{% endblock %}

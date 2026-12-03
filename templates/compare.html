@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}复测对比 {{ a.code }} · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'assessment_list' %}">测评任务</a> /
+  <a href="{% url 'assessment_detail' a.pk %}">{{ a.code }}</a> / 对比{% endblock %}
+{% block content %}
+<h1>复测对比</h1>
+{% if not previous %}
+  <div class="card"><p class="muted">该定级对象没有更早的测评任务，暂无可对比基线。</p></div>
+{% else %}
+  <div class="kpis">
+    <div class="kpi"><div class="k">上次综合得分率</div><div class="v">{{ old.total_rate|floatformat:4 }}</div>
+      <div class="small muted">{{ previous.code }}</div></div>
+    <div class="kpi"><div class="k">本次综合得分率</div><div class="v">{{ cur.total_rate|floatformat:4 }}</div>
+      <div class="small muted">{{ a.code }}</div></div>
+    <div class="kpi"><div class="k">判定变化项</div><div class="v">{{ diff|length }}</div>
+      <div class="small muted">仅对比同一测评项在两轮的判定</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>判定变化明细</h2></div>
+    <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th style="width:130px">编号</th><th>测评项</th><th style="width:110px">上次</th><th style="width:110px">本次</th></tr></thead>
+      <tbody>
+      {% for d in diff %}
+        <tr>
+          <td class="mono">{{ d.item.code }}</td>
+          <td>{{ d.item.title }}</td>
+          <td><span class="badge badge-{{ d.old_css }}">{{ d.old }}</span></td>
+          <td><span class="badge badge-{{ d.new_css }}">{{ d.new }}</span></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="4" class="empty">两轮判定无变化</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}
