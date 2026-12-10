@@ -26,15 +26,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     CPMS_ALLOWED_HOSTS=* \
     CPMS_PORT=8001
 
-# 只装时区数据：PDF 用 reportlab 内置 STSong-Light，无需系统字体
+# python:3.12-slim 已自带 tzdata，直接软链即可；PDF 用 reportlab 内置 STSong-Light，无需系统字体
 RUN set -eux; \
-    if [ -f /etc/apt/sources.list.d/debian.sources ]; then \
-        sed -i 's|deb.debian.org|mirrors.aliyun.com|g; s|security.debian.org|mirrors.aliyun.com|g' \
-            /etc/apt/sources.list.d/debian.sources; \
-    fi; \
-    apt-get update; \
-    apt-get install -y --no-install-recommends tzdata; \
-    rm -rf /var/lib/apt/lists/*; \
     ln -snf /usr/share/zoneinfo/$TZ /etc/localtime; \
     echo $TZ > /etc/timezone
 
@@ -66,7 +59,8 @@ assert AssessItem.objects.count() == 0, '种子库不得含测评项实例'; \
 assert Evidence.objects.count() == 0, '种子库不得含证据'; \
 assert Gap.objects.count() == 0, '种子库不得含差距'; \
 print('SEED_ASSERT_OK')"; \
-    rm -rf /app/media /app/db /app/__pycache__; \
+    rm -rf /app/media/* /app/db /app/__pycache__; \
+    mkdir -p /app/media /app/data; \
     chmod +x /app/docker/entrypoint.sh; \
     chown -R cpms:cpms /app
 

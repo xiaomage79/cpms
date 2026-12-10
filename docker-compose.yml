@@ -1,6 +1,6 @@
 services:
   cpms:
-    image: registry.cn-hangzhou.aliyuncs.com/myopensoftware/cpms-base:3.5
+    image: registry.cn-hangzhou.aliyuncs.com/myopensoftware/cpms-base:3.6
     container_name: cpms
     ports:
       - "8001:8001"

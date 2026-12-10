@@ -1,18 +1,21 @@
+/* V3.7 视觉对齐 OSAM：配色/侧栏/激活态/圆角/行高向参照项目靠拢，保留 CPMS 自有类名与填报三栏、报告打印等结构 */
 :root{
-  --navy:#1c2b45; --navy-2:#243754; --ink:#1f2937; --muted:#6b7280;
-  --line:#e5e7eb; --bg:#f5f6f8; --card:#fff;
+  /* 与 OSAM 同色板：侧栏更深的藏青、主色与状态色一致 */
+  --navy:#151d2c; --navy-2:#1f2a3d; --ink:#1f2733; --muted:#6b7480;
+  --line:#e3e7ed; --bg:#f4f6f9; --card:#fff;
   --primary:#2563eb; --primary-d:#1d4ed8;
-  --ok:#15803d; --ok-bg:#e7f6ec;
-  --warn:#b45309; --warn-bg:#fdf3e3;
-  --bad:#b91c1c; --bad-bg:#fdeaea;
-  --na:#4b5563; --na-bg:#eef0f3;
-  --todo:#6b7280; --todo-bg:#f1f2f4;
+  --ok:#16a34a; --ok-bg:#e8f7ee;
+  --warn:#d97706; --warn-bg:#fff7e6;
+  --bad:#dc2626; --bad-bg:#fdecec;
+  --na:#4b5563; --na-bg:#eef2f7;
+  --todo:#6b7480; --todo-bg:#f1f5f9;
+  --radius:8px;
 }
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
 body{
-  font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",-apple-system,"Segoe UI",sans-serif;
-  color:var(--ink); background:var(--bg); font-size:14px; line-height:1.6;
+  font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",-apple-system,"Segoe UI",Arial,sans-serif;
+  color:var(--ink); background:var(--bg); font-size:14px; line-height:1.5;
 }
 a{color:var(--primary);text-decoration:none}
 a:hover{text-decoration:underline}
@@ -24,54 +27,57 @@ h3{font-size:15px}
 /* 布局 */
 .layout{display:flex;min-height:100vh}
 .sidebar{
-  width:226px;flex:0 0 226px;background:var(--navy);color:#cbd5e1;
+  width:224px;flex:0 0 224px;background:var(--navy);color:#c7d0dc;
   display:flex;flex-direction:column;position:sticky;top:0;height:100vh;
 }
-.brand{display:flex;gap:10px;align-items:center;padding:18px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
+.brand{display:flex;gap:10px;align-items:center;padding:20px 18px;border-bottom:1px solid rgba(255,255,255,.08)}
 .brand-mark{
-  width:30px;height:30px;border-radius:8px;background:var(--primary);color:#fff;
-  display:grid;place-items:center;font-weight:700;flex:0 0 30px
+  width:34px;height:34px;border-radius:var(--radius);background:var(--primary);color:#fff;
+  display:grid;place-items:center;font-weight:700;font-size:14px;flex:0 0 34px
 }
-.brand-text{font-size:14px;font-weight:600;color:#fff;line-height:1.3}
-.menu{padding:10px 8px;overflow-y:auto;flex:1}
+.brand-text{font-size:17px;font-weight:700;color:#fff;line-height:1.2}
+.menu{padding:12px 0;overflow-y:auto;flex:1}
+/* 分组标题保留 CPMS V2.6 的白色加粗 + 蓝色竖条（用户明确偏好），横向内边距对齐 OSAM 的 18px */
 .menu-group{
   position:relative;font-size:13px;font-weight:600;color:#e8eef7;letter-spacing:.04em;
-  padding:14px 10px 6px;
+  padding:14px 18px 6px;
 }
 .menu-group::before{
-  content:"";position:absolute;left:2px;top:19px;width:3px;height:12px;
+  content:"";position:absolute;left:6px;top:19px;width:3px;height:12px;
   border-radius:2px;background:var(--primary);
 }
+/* 菜单项对齐 OSAM：18px 左内边距、3px 左边框、13px 字号；激活态为半透明蓝底 + 蓝色左边框 */
 .menu-item{
-  display:block;padding:9px 12px;border-radius:8px;color:#cbd5e1;font-size:13.5px;
+  display:block;padding:9px 18px;border-left:3px solid transparent;
+  color:#c7d0dc;font-size:13px;
 }
-.menu-item:hover{background:var(--navy-2);text-decoration:none;color:#fff}
-.menu-item.active{background:var(--primary);color:#fff}
-.sidebar-foot{padding:12px 16px;font-size:11px;color:#64748b;border-top:1px solid rgba(255,255,255,.08)}
+.menu-item:hover{background:rgba(255,255,255,.05);text-decoration:none;color:#fff}
+.menu-item.active{background:rgba(37,99,235,.18);border-left-color:var(--primary);color:#fff}
+.sidebar-foot{padding:14px 18px;font-size:11px;color:#5a6678;border-top:1px solid rgba(255,255,255,.08)}
 
 .main{flex:1;min-width:0;display:flex;flex-direction:column}
 .topbar{
-  height:56px;background:#fff;border-bottom:1px solid var(--line);
-  display:flex;align-items:center;justify-content:space-between;padding:0 22px;
+  height:56px;background:var(--card);border-bottom:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;padding:0 24px;
   position:sticky;top:0;z-index:20
 }
-.topbar-right{display:flex;align-items:center;gap:14px;font-size:13px}
+.topbar-right{display:flex;align-items:center;gap:16px;font-size:13px}
 .user-chip{font-weight:600}
 .user-chip em{font-style:normal;color:var(--muted);font-weight:400;font-size:12px;margin-left:6px}
 .inline{display:inline}
 .link-btn{background:none;border:0;color:var(--primary);cursor:pointer;font:inherit;padding:0}
-.content{padding:20px 22px 40px;max-width:1560px;width:100%}
+.content{padding:22px 24px 40px;max-width:1560px;width:100%}
 
-/* 消息 */
-.messages{margin:14px 22px -4px}
-.msg{padding:9px 14px;border-radius:8px;margin-bottom:8px;font-size:13px;border:1px solid transparent}
-.msg-success{background:var(--ok-bg);color:var(--ok);border-color:#c6e8d2}
-.msg-error{background:var(--bad-bg);color:var(--bad);border-color:#f5caca}
-.msg-warning{background:var(--warn-bg);color:var(--warn);border-color:#f3ddb5}
-.msg-info{background:#e8f0fe;color:#1e40af;border-color:#c9dcfd}
+/* 消息（对齐 OSAM alert 的边框与配色，保留 CPMS 的 .msg 类名） */
+.messages{margin:0 0 14px}
+.msg{padding:10px 14px;border-radius:var(--radius);margin-bottom:8px;font-size:13px;border:1px solid transparent}
+.msg-success{background:var(--ok-bg);color:var(--ok);border-color:#bbf7d0}
+.msg-error{background:var(--bad-bg);color:var(--bad);border-color:#fecaca}
+.msg-warning{background:var(--warn-bg);color:var(--warn);border-color:#fde68a}
+.msg-info{background:#eff6ff;color:#1e40af;border-color:#bfdbfe}
 
-/* 卡片 */
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+/* 卡片（圆角 8px 与 OSAM --radius 一致） */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:16px}
 .card.tight{padding:14px}
 .card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:12px}
 .card-head h2,.card-head h3{margin:0}
@@ -81,26 +87,27 @@ h3{font-size:15px}
 
 /* 按钮 */
 .btn{
-  display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;
-  color:var(--ink);padding:7px 14px;border-radius:8px;font-size:13px;cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);
+  color:var(--ink);padding:7px 14px;border-radius:var(--radius);font-size:13px;cursor:pointer;
   text-decoration:none;line-height:1.4
 }
-.btn:hover{background:#f9fafb;text-decoration:none}
+.btn:hover{border-color:var(--primary);color:var(--primary);text-decoration:none}
 .btn-primary{background:var(--primary);border-color:var(--primary);color:#fff}
-.btn-primary:hover{background:var(--primary-d)}
-.btn-danger{background:#fff;border-color:#f0c2c2;color:var(--bad)}
-.btn-sm{padding:4px 10px;font-size:12px;border-radius:6px}
+.btn-primary:hover{background:var(--primary-d);color:#fff}
+.btn-danger{background:var(--card);border-color:#fecaca;color:var(--bad)}
+.btn-danger:hover{background:var(--bad-bg)}
+.btn-sm{padding:4px 10px;font-size:12px;border-radius:5px}
 .btn-ghost{border-color:transparent;background:transparent;color:var(--primary)}
 .actions{display:flex;gap:8px;flex-wrap:wrap}
 
 /* 表格 */
 .table{width:100%;border-collapse:collapse;font-size:13px}
 .table th{
-  text-align:left;padding:10px 12px;background:#fafbfc;color:var(--muted);
-  font-weight:600;border-bottom:1px solid var(--line);white-space:nowrap;font-size:12.5px
+  text-align:left;padding:10px 14px;background:#f8fafc;color:var(--muted);
+  font-weight:600;border-bottom:1px solid var(--line);white-space:nowrap;font-size:13px
 }
-.table td{padding:10px 12px;border-bottom:1px solid #f1f2f4;vertical-align:middle}
-.table tr:hover td{background:#fbfcfd}
+.table td{padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+.table tr:hover td{background:#fafbfc}
 .table .num{text-align:right;font-variant-numeric:tabular-nums}
 .table-wrap{overflow-x:auto}
 
@@ -121,10 +128,10 @@ h3{font-size:15px}
 .form-row label{display:block;font-size:13px;color:#374151;margin-bottom:6px;font-weight:600}
 .form-row .hint{font-size:12px;color:var(--muted);margin-top:4px}
 input[type=text],input[type=password],input[type=date],input[type=number],input[type=email],select,textarea{
-  width:100%;padding:8px 10px;border:1px solid #d5d9e0;border-radius:8px;font:inherit;
-  background:#fff;color:var(--ink)
+  width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:6px;font:inherit;
+  background:var(--card);color:var(--ink)
 }
-input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary)}
 textarea{min-height:86px;resize:vertical}
 .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}
 .form-grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 18px}
@@ -139,16 +146,16 @@ textarea{min-height:86px;resize:vertical}
 .radio-line input:checked + span{font-weight:700}
 .radio-line label:has(input:checked){border-color:var(--primary);background:#f3f7ff;color:var(--primary)}
 
-/* KPI */
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px}
-.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+/* KPI（对齐 OSAM stat-card：圆角 8px、留白 18px、数字 28px） */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:18px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
 .kpi .k{font-size:12px;color:var(--muted);margin-bottom:6px}
-.kpi .v{font-size:24px;font-weight:700;line-height:1.2}
-.kpi .v small{font-size:12px;font-weight:500;color:var(--muted);margin-left:4px}
+.kpi .v{font-size:28px;font-weight:600;line-height:1.2}
+.kpi .v small{font-size:13px;font-weight:400;color:var(--muted);margin-left:4px}
 
-/* 进度条 */
-.progress{height:6px;background:#eceef1;border-radius:999px;overflow:hidden;min-width:70px}
-.progress > i{display:block;height:100%;background:var(--primary);border-radius:999px}
+/* 进度条：保持表格内的紧凑高度，只对齐 OSAM 的轨道色与直角观感 */
+.progress{height:8px;background:#eef2f7;border-radius:4px;overflow:hidden;min-width:70px}
+.progress > i{display:block;height:100%;background:var(--primary);border-radius:4px}
 
 /* 筛选条 */
 .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px}
@@ -227,6 +234,34 @@ body.fill-mode .panel,body.fill-mode .panel-side{position:static;height:auto;min
 .ev-card{border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin-bottom:8px;font-size:12.5px}
 .ev-card .no{font-family:Consolas,monospace;color:var(--primary);font-size:12px}
 .ev-card .sub{color:var(--muted);font-size:11.5px;margin-top:2px}
+
+/* ---------------------------------------------------------------- OSAM 风格补充组件（V3.7，纯新增，不改现有类名） */
+/* 与 OSAM .status/.sev/.risk 同口径的状态徽标，供模板按需使用 */
+.status{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px}
+.status-active{background:var(--ok-bg);color:var(--ok)}
+.status-inactive{background:var(--na-bg);color:var(--muted)}
+.status-warning{background:var(--warn-bg);color:var(--warn)}
+.status-danger{background:var(--bad-bg);color:var(--bad)}
+.sev{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px}
+.sev-high{background:#fecaca;color:#991b1b}
+.sev-moderate{background:#fef3c7;color:#92400e}
+.sev-low{background:var(--na-bg);color:#4b5563}
+.risk{display:inline-block;min-width:46px;padding:2px 8px;border-radius:10px;font-weight:700;font-size:13px;text-align:center;font-variant-numeric:tabular-nums}
+.risk-critical{background:var(--bad-bg);color:#b91c1c}
+.risk-high{background:#fff1e0;color:#c2410c}
+.risk-medium{background:var(--warn-bg);color:#b45309}
+.risk-low{background:var(--ok-bg);color:#15803d}
+/* 时间线：与 OSAM .timeline 同款，流程/差距页可复用 */
+.timeline{border-left:2px solid var(--line);padding-left:16px;margin-left:6px}
+.timeline-item{position:relative;padding:0 0 16px}
+.timeline-item::before{content:"";position:absolute;left:-23px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--primary);border:2px solid var(--card)}
+.timeline-item .t{font-size:12px;color:var(--muted)}
+/* 条形分布行：与 OSAM .bar-row 同款 */
+.bar-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:13px}
+.bar-row .name{width:120px;color:var(--muted)}
+.bar-row .bar{flex:1;background:#eef2f7;border-radius:4px;height:14px;overflow:hidden}
+.bar-row .bar i{display:block;height:100%;background:var(--primary)}
+.bar-row .val{width:40px;text-align:right}
 
 /* 窄屏适配：1280 以下退出壳式布局（改整页滚动），证据栏落到下方；1024 以下单栏 */
 @media (max-width:1400px){

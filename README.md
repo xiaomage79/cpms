@@ -65,7 +65,7 @@ docker run -d --name cpms \
   -v cpms_data:/app/data \
   -v cpms_media:/app/media \
   -e CPMS_ADMIN_PASSWORD='换成一个足够复杂的口令' \
-  registry.cn-hangzhou.aliyuncs.com/myopensoftware/cpms-base:3.5
+  registry.cn-hangzhou.aliyuncs.com/myopensoftware/cpms-base:3.6
 ```
 
 访问 <http://127.0.0.1:8001/>，账号 `admin`。
