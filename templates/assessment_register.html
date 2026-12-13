@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}登记填报 · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<strong>测评中心</strong> / 登记填报{% endblock %}
+
+{% block content %}
+<div class="card-head">
+  <div>
+    <h1 style="margin-bottom:2px">登记填报</h1>
+    <div class="muted small">
+      仅显示右上角选中的测评任务；切换任务请用右上角「测评任务」下拉。
+    </div>
+  </div>
+  <div class="actions">
+    <a class="btn" href="{% url 'assessment_overview' %}">测评概况</a>
+    {% if a %}<a class="btn" href="{% url 'assessment_list' %}">全部任务</a>{% endif %}
+  </div>
+</div>
+
+{% if a %}
+<div class="card tight">
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr>
+      <th>任务编号</th><th>定级对象</th><th>等级</th><th>类型</th>
+      <th style="width:150px">判定进度</th><th class="num">得分率</th><th>结论</th><th>状态</th><th>操作</th>
+    </tr></thead>
+    <tbody>
+      <tr>
+        <td class="mono">{{ a.code }}</td>
+        <td><a href="{% url 'assessment_detail' a.pk %}">{{ a.system.name }}</a>
+          <div class="small muted">{{ a.system.unit.name }}</div></td>
+        <td>{{ a.level }} 级</td>
+        <td class="small">{{ a.get_assess_type_display }}</td>
+        <td>
+          <div class="small muted">{{ row.judged }} / {{ row.total }}</div>
+          <div class="progress"><i style="width:{{ row.progress }}%"></i></div>
+        </td>
+        <td class="num">{{ row.score }}</td>
+        <td>{% if a.conclusion %}<span class="badge badge-info">{{ a.conclusion_label }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td><span class="badge badge-na">{{ a.status_label }}</span></td>
+        <td class="actions">
+          <a class="btn btn-sm btn-primary" href="{% url 'fill' a.pk %}">填报</a>
+          <a class="btn btn-sm" href="{% url 'assessment_detail' a.pk %}">概览</a>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><h2 style="font-size:15px">填报说明</h2></div>
+  <ul class="small muted" style="margin:0;padding-left:18px;line-height:1.9">
+    <li>点「填报」进入逐项填报：左侧按安全类定位，条款按控制点分组，逐条给出「符合 / 部分符合 / 不符合 / 不适用」判定与说明。</li>
+    <li>判定进度与得分率随填报实时更新；提交后进入待复核，由复核员复核，测评员不能自行复核通过。</li>
+    <li>当前任务：<strong>{{ a.code }}</strong>（{{ a.system.name }} ｜ {{ a.system.unit.name }} ｜ {{ a.level }} 级）。换任务请用右上角「测评任务」下拉切换。</li>
+  </ul>
+</div>
+{% else %}
+<div class="card empty">
+  还没有可用的测评任务。
+  <div style="margin-top:12px">
+    <a class="btn btn-primary" href="{% url 'assessment_add' %}">新建测评任务</a>
+    <a class="btn" href="{% url 'assessment_list' %}">测评任务列表</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

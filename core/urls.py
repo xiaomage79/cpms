@@ -22,14 +22,9 @@ urlpatterns = [
     path("units/<int:pk>/edit/", v.unit_form, name="unit_edit"),
     path("units/<int:pk>/delete/", v.unit_delete, name="unit_delete"),
 
-    # 应用
-    path("apps/", v.app_list, name="app_list"),
-    path("apps/add/", v.app_form, name="app_add"),
-    path("apps/<int:pk>/edit/", v.app_form, name="app_edit"),
-    path("apps/<int:pk>/delete/", v.app_delete, name="app_delete"),
-
     # 定级对象
-    path("systems/", v.system_list, name="system_list"),    path("systems/add/", v.system_form, name="system_add"),
+    path("systems/", v.system_list, name="system_list"),
+    path("systems/add/", v.system_form, name="system_add"),
     path("systems/<int:pk>/", v.system_detail, name="system_detail"),
     path("systems/<int:pk>/edit/", v.system_form, name="system_edit"),
     path("systems/<int:pk>/delete/", v.system_delete, name="system_delete"),

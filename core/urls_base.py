@@ -21,12 +21,6 @@ urlpatterns = [
     path("units/<int:pk>/edit/", v.unit_form, name="unit_edit"),
     path("units/<int:pk>/delete/", v.unit_delete, name="unit_delete"),
 
-    # 应用
-    path("apps/", v.app_list, name="app_list"),
-    path("apps/add/", v.app_form, name="app_add"),
-    path("apps/<int:pk>/edit/", v.app_form, name="app_edit"),
-    path("apps/<int:pk>/delete/", v.app_delete, name="app_delete"),
-
     # 定级对象
     path("systems/", v.system_list, name="system_list"),
     path("systems/add/", v.system_form, name="system_add"),
@@ -40,6 +34,9 @@ urlpatterns = [
 
     # 测评任务
     path("assessments/", v.assessment_list, name="assessment_list"),
+    path("assessments/overview/", v.assessment_overview, name="assessment_overview"),
+    path("assessments/register/", v.assessment_register, name="assessment_register"),
+    path("assessments/switch/", v.assessment_switch, name="assessment_switch"),
     path("assessments/add/", v.assessment_form, name="assessment_add"),
     path("assessments/<int:pk>/", v.assessment_detail, name="assessment_detail"),
     path("assessments/<int:pk>/fill/", v.fill, name="fill"),
@@ -55,6 +52,10 @@ urlpatterns = [
          name="assessment_report_download"),
     path("assessments/<int:pk>/evidence.zip", v.export_evidence, name="assessment_evidence_zip"),
     path("assessments/<int:pk>/compare/", v.compare, name="assessment_compare"),
+
+    # 运维中心（安全类作二级菜单，控制点作页内标签）
+    path("ops/", v.ops_home, name="ops_home"),
+    path("ops/class/<int:pk>/", v.ops_class, name="ops_class"),
 
     # 证据
     path("evidences/", v.evidence_list, name="evidence_list"),

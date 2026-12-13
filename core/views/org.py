@@ -3,7 +3,7 @@ from django.contrib import messages
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 
-from ..models import BizApp, GradedSystem, OrgUnit
+from ..models import GradedSystem, OrgUnit
 from ..permissions import admin_required, assessor_required
 from ..services import license as license_service
 
@@ -70,26 +70,22 @@ def unit_delete(request, pk):
 def system_list(request):
     q = (request.GET.get("q") or "").strip()
     unit_id = request.GET.get("unit") or ""
-    app_id = request.GET.get("app") or ""
     level = request.GET.get("level") or ""
     qs = (
         GradedSystem.objects.filter(is_deleted=False)
-        .select_related("unit", "app")
+        .select_related("unit")
         .annotate(assess_count=Count("assessments"))
     )
     if q:
         qs = qs.filter(Q(name__icontains=q) | Q(code__icontains=q))
     if unit_id:
         qs = qs.filter(unit_id=unit_id)
-    if app_id:
-        qs = qs.filter(app_id=app_id)
     if level:
         qs = qs.filter(level=level)
     return render(request, "system_list.html", {
         "rows": qs.order_by("unit__name", "name"),
         "units": OrgUnit.objects.filter(is_deleted=False).order_by("name"),
-        "apps": BizApp.objects.filter(is_deleted=False).select_related("unit").order_by("name"),
-        "q": q, "unit_id": unit_id, "app_id": app_id, "level": level,
+        "q": q, "unit_id": unit_id, "level": level,
     })
 
 
@@ -97,29 +93,15 @@ def system_list(request):
 def system_form(request, pk=None):
     obj = get_object_or_404(GradedSystem, pk=pk) if pk else None
     units = OrgUnit.objects.filter(is_deleted=False).order_by("name")
-    apps = (
-        BizApp.objects.filter(is_deleted=False)
-        .select_related("unit")
-        .order_by("unit__name", "name")
-    )
     if request.method == "POST":
         name = (request.POST.get("name") or "").strip()
         code = (request.POST.get("code") or "").strip()
         unit_id = request.POST.get("unit") or ""
-        app_id = request.POST.get("app") or ""
         errors = []
         if not name or not code or not unit_id:
             errors.append("系统名称、编码、所属单位必填")
-        if not app_id:
-            errors.append("所属应用必选；若列表中没有，请先在「应用管理」新增")
         if code and GradedSystem.objects.filter(code=code).exclude(pk=pk).exists():
             errors.append("系统编码已存在")
-        if app_id:
-            app_obj = BizApp.objects.filter(pk=app_id, is_deleted=False).first()
-            if app_obj is None:
-                errors.append("所选应用不存在或已删除")
-            elif unit_id and str(app_obj.unit_id) != str(unit_id):
-                errors.append(f"应用「{app_obj.name}」不属于所选单位")
         # 授权上限（V3.4）：仅新建时校验；未授权或上限为 0 视为不限制
         if obj is None:
             cap = license_service.limit("max_systems")
@@ -134,7 +116,6 @@ def system_form(request, pk=None):
             if obj is None:
                 obj = GradedSystem()
             obj.unit_id = unit_id
-            obj.app_id = app_id
             obj.name = name
             obj.code = code
             obj.level = int(request.POST.get("level") or 3)
@@ -156,16 +137,15 @@ def system_form(request, pk=None):
 
     ext_selected = obj.ext_list if obj else []
     return render(request, "system_form.html", {
-        "obj": obj, "units": units, "apps": apps, "ext_selected": ext_selected,
+        "obj": obj, "units": units, "ext_selected": ext_selected,
         "preset_unit": request.GET.get("unit") or "",
-        "preset_app": request.GET.get("app") or "",
     })
 
 
 @assessor_required
 def system_detail(request, pk):
     obj = get_object_or_404(
-        GradedSystem.objects.select_related("unit", "app"), pk=pk
+        GradedSystem.objects.select_related("unit"), pk=pk
     )
     assessments = obj.assessments.order_by("-created_at")
     return render(request, "system_detail.html", {

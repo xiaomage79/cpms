@@ -22,8 +22,8 @@
       {% for group in menu_groups %}
         <div class="menu-group">{{ group.name }}</div>
         {% for item in group.items %}
-          <a class="menu-item {% if current_path == item.url %}active{% endif %}"
-             href="{% url item.url %}">{{ item.label }}</a>
+          <a class="menu-item {% if item.sub %}menu-item-sub{% endif %} {% if item.active %}active{% endif %}"
+             href="{{ item.href }}">{{ item.label }}</a>
         {% endfor %}
       {% endfor %}
     </nav>
@@ -34,6 +34,20 @@
       <div class="topbar-left">{% block breadcrumb %}{% endblock %}</div>
       <div class="topbar-right">
         {% if user.is_authenticated %}
+          {% if current_task or task_choices %}
+          <form class="topbar-task" method="post" action="{% url 'assessment_switch' %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <label class="nowrap" for="topbar-task-select">测评任务</label>
+            <select id="topbar-task-select" name="assessment" onchange="this.form.submit()"
+                    title="{% if current_task %}{{ current_task.code }} · {{ current_task.system.name }}{% else %}请选择测评任务{% endif %}">
+              <option value="" {% if not current_task %}selected{% endif %}>— 选择测评任务 —</option>
+              {% for t in task_choices %}
+              <option value="{{ t.pk }}" {% if current_task and t.pk == current_task.pk %}selected{% endif %}>{{ t.code }} · {{ t.system.name }}</option>
+              {% endfor %}
+            </select>
+          </form>
+          {% endif %}
           {% if edition_switch_allowed %}
           <div class="edition-switch">
             <button class="btn" type="button" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none'">{{ edition_label }} ▾</button>

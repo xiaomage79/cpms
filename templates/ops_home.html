@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}运维中心 · {{ site_name }}{% endblock %}
+{% block breadcrumb %}运维中心{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-head">
+    <div>
+      <h1 style="margin-bottom:2px">运维中心</h1>
+      <div class="muted small">
+        按安全类查阅条款：左侧「运维中心」下的十类即条款库中的安全类，点进去以控制点为标签逐条查看。
+      </div>
+    </div>
+    <div class="actions">
+      <a class="btn" href="{% url 'assessment_overview' %}">测评概况</a>
+      <a class="btn" href="{% url 'catalog_home' %}">条款库</a>
+    </div>
+  </div>
+
+  {% if current_task %}
+  <h3 style="margin-top:4px">当前测评任务</h3>
+  <table class="table">
+    <tbody>
+      <tr><td class="muted" style="width:160px">任务编号</td><td class="mono">{{ current_task.code }}</td></tr>
+      <tr><td class="muted">定级对象</td><td>{{ current_task.system.name }}（{{ current_task.system.code }}）</td></tr>
+      <tr><td class="muted">所属单位</td><td>{{ current_task.system.unit.name }}</td></tr>
+      <tr><td class="muted">安全保护等级</td><td>{{ current_task.system.get_level_display }}</td></tr>
+      <tr><td class="muted">任务状态</td><td>{{ current_task.get_status_display }}</td></tr>
+    </tbody>
+  </table>
+  <div style="margin-top:12px">
+    <a class="btn btn-sm" href="{% url 'assessment_overview' %}">进入测评概况</a>
+    <a class="btn btn-sm" href="{% url 'assessment_detail' current_task.pk %}">查看任务详情</a>
+    <a class="btn btn-sm" href="{% url 'fill' current_task.pk %}">填报</a>
+  </div>
+  {% else %}
+  <p class="muted">还没有可用的测评任务，先到「基础数据 → 测评任务」新建。</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <div>
+      <h2 style="margin:0">安全类</h2>
+      <div class="muted small" style="margin-top:4px">
+        {% if std %}{{ std.std_no }} {{ std.name }}{% else %}未初始化标准版本{% endif %}
+        ｜ {{ total_classes }} 类 · {{ total_controls }} 控制点 · {{ total_items }} 测评项
+      </div>
+    </div>
+  </div>
+  {% if rows %}
+  <div class="cls-grid">
+    {% for r in rows %}
+    <a class="cls-card" href="{% url 'ops_class' r.obj.pk %}?level={{ level }}">
+      <div class="cls-code">{{ r.obj.disp_no }} · {{ r.obj.part_label }}</div>
+      <div class="cls-name">{{ r.obj.name }}</div>
+      <div class="cls-meta">{{ r.controls }} 控制点 ｜ {{ r.items }} 项</div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">条款库为空，请先执行 initdata 或导入条款</div>
+  {% endif %}
+</div>
+{% endblock %}

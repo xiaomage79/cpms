@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}安全类权重 · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'catalog_home' %}">基础数据</a> / 安全类权重{% endblock %}
+
+{% block content %}
+<div class="card-head">
+  <div>
+    <h1 style="margin-bottom:2px">安全类权重</h1>
+    <div class="muted small">
+      {% if std %}{{ std.std_no }} {{ std.name }}{% else %}条款库未初始化{% endif %}
+      ｜ {{ level_label }}（第 {{ chapter }} 章）
+      ｜ 合计 <strong id="w-head-sum" class="{% if weight_ok %}ok{% else %}warn{% endif %}">{{ total }}</strong>
+      {% if not weight_ok %}｜ 与 1.0000 相差 <span class="warn">{{ diff }}</span>{% endif %}
+    </div>
+  </div>
+  <div class="actions">
+    <a class="btn" href="{% url 'catalog_home' %}?level={{ level }}">返回条款库</a>
+  </div>
+</div>
+
+<form class="filter-bar" method="get">
+  <div class="filter-field" style="flex:0 1 160px">
+    <label for="w-level">等级</label>
+    <select id="w-level" name="level" onchange="this.form.submit()">
+      {% for code, label in level_options %}
+      <option value="{{ code }}" {% if code == level %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="filter-actions">
+    <a class="btn" href="{% url 'catalog_weights' %}">重置</a>
+  </div>
+</form>
+
+<form method="post" action="{% url 'weight_save' %}">
+  {% csrf_token %}
+  <input type="hidden" name="level" value="{{ level }}">
+  <div class="card tight">
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr>
+          <th style="width:84px">章节号</th>
+          <th>安全类</th>
+          <th style="width:72px">部分</th>
+          <th class="num" style="width:84px">控制点</th>
+          <th class="num" style="width:84px">测评项</th>
+          <th class="num" style="width:170px">权重（{{ level_label }}）</th>
+        </tr></thead>
+        <tbody>
+        {% for r in rows %}
+          <tr>
+            <td class="mono nowrap">{{ r.no }}</td>
+            <td>{{ r.obj.name }}{% if not r.set %}<span class="badge badge-warn" style="margin-left:6px">未设置</span>{% endif %}</td>
+            <td>{% if r.obj.part == 'tech' %}<span class="badge badge-info">技术</span>{% else %}<span class="badge badge-na">管理</span>{% endif %}</td>
+            <td class="num">{{ r.controls }}</td>
+            <td class="num">{{ r.items }}</td>
+            <td class="num">
+              <input class="w-input" type="text" name="w_{{ r.obj.pk }}" value="{{ r.weight }}"
+                     inputmode="decimal" autocomplete="off">
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="empty">条款库为空，请先执行 initdata 或导入条款</td></tr>
+        {% endfor %}
+        </tbody>
+        {% if rows %}
+        <tfoot><tr>
+          <td colspan="5" class="num"><strong>合计</strong></td>
+          <td class="num"><strong id="w-sum">{{ total }}</strong></td>
+        </tr></tfoot>
+        {% endif %}
+      </table>
+    </div>
+  </div>
+
+  {% if rows %}
+  <div class="actions" style="margin-top:12px">
+    <button class="btn btn-primary" type="submit">保存权重</button>
+    <span class="muted small">同一等级下十个安全类的权重合计须为 1.0000；变更只影响之后的重算，历史得分快照不变</span>
+  </div>
+  {% endif %}
+</form>
+
+<div class="card">
+  <h2>标准版本与等级</h2>
+  <table class="table">
+    <thead><tr><th>标准版本</th><th>状态</th><th>承继</th></tr></thead>
+    <tbody>
+    {% for v in versions %}
+      <tr><td class="small">{{ v.std_no }}<div class="muted">{{ v.name }}</div></td>
+        <td class="small">{{ v.get_status_display }}{% if v.is_current %} · 当前{% endif %}</td>
+        <td class="small">{{ v.supersedes.std_no|default:"—" }}</td></tr>
+    {% empty %}
+      <tr><td colspan="3" class="empty">尚未初始化标准版本</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="small muted">
+    内置一至四级要点摘编（一级 {{ level_counts.1 }} / 二级 {{ level_counts.2 }} /
+    三级 {{ level_counts.3 }} / 四级 {{ level_counts.4 }} 项），按「一款一项」拆分。
+    权重按标准版本 + 等级分别存储，切换等级即切换另一套权重，互不影响。
+  </p>
+  <h3 style="margin-top:14px">编号规则</h3>
+  <p class="small mono">{{ chapter }}.{类序号} → {{ chapter }}.{类序号}.{控制点序号} → … a) b) c)<br>
+    例：{{ chapter }}.4 → {{ chapter }}.4.3 → {{ chapter }}.4.3 a)</p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+/* 合计实时预览：改动输入框即重算，与 1.0000 的偏差用颜色提示 */
+(function () {
+  var inputs = document.querySelectorAll('.w-input');
+  var sum = document.getElementById('w-sum');
+  var head = document.getElementById('w-head-sum');
+  if (!inputs.length || !sum) return;
+  function fmt(n) { return (Math.round(n * 10000) / 10000).toFixed(4); }
+  function recalc() {
+    var s = 0;
+    inputs.forEach(function (i) {
+      var v = parseFloat((i.value || '0').replace(/[^0-9.\-]/g, ''));
+      s += isNaN(v) ? 0 : v;
+    });
+    var ok = Math.abs(s - 1) <= 0.0001;
+    sum.textContent = fmt(s);
+    sum.classList.toggle('warn', !ok);
+    sum.classList.toggle('ok', ok);
+    if (head) {
+      head.textContent = fmt(s);
+      head.classList.toggle('warn', !ok);
+      head.classList.toggle('ok', ok);
+    }
+  }
+  inputs.forEach(function (i) { i.addEventListener('input', recalc); });
+  recalc();
+})();
+</script>
+{% endblock %}

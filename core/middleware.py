@@ -8,7 +8,7 @@ from .services import trial as trial_service
 
 # 路径首段 → 模块名
 MODULE_MAP = {
-    "units": "单位管理",
+    "units": "测评单位",
     "systems": "定级对象",
     "catalog": "条款库",
     "assessments": "测评任务",

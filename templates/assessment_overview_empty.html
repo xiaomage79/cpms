@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}测评概况 · {{ site_name }}{% endblock %}
+{% block breadcrumb %}测评概况{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-head"><h2>测评概况</h2></div>
+  <p class="muted">当前没有可查看的测评任务。请先新建任务，或在右上角切换任务。</p>
+  <a class="btn btn-primary btn-sm" href="{% url 'assessment_add' %}">+ 新建测评任务</a>
+  <a class="btn btn-sm" href="{% url 'assessment_list' %}">测评任务列表</a>
+</div>
+{% endblock %}

@@ -5,7 +5,7 @@
 <div class="card-head">
   <div>
     <h1 style="margin-bottom:2px">{{ obj.name }}</h1>
-    <div class="muted small">{{ obj.unit.name }}{% if obj.app %} ｜ {{ obj.app.name }}{% endif %} ｜ {{ obj.code }} ｜ {{ obj.level_label }}</div>
+    <div class="muted small">{{ obj.unit.name }} ｜ {{ obj.code }} ｜ {{ obj.level_label }}</div>
   </div>
   <div class="actions">
     <a class="btn" href="{% url 'system_edit' obj.pk %}">编辑</a>
@@ -43,8 +43,8 @@
   <div class="card">
     <h2>基本信息</h2>
     <table class="table">
-      <tr><td class="muted" style="width:40%">所属应用</td>
-        <td>{% if obj.app %}{{ obj.app.name }} <span class="small muted mono">{{ obj.app.code }}</span>{% else %}<span class="badge badge-warn">未挂应用</span>{% endif %}</td></tr>
+      <tr><td class="muted" style="width:40%">所属单位</td>
+        <td>{{ obj.unit.name }}</td></tr>
       <tr><td class="muted" style="width:40%">备案证明编号</td><td class="mono">{{ obj.filing_no|default:"—" }}</td></tr>
       <tr><td class="muted">行业 / 主管部门</td><td>{{ obj.industry|default:"—" }} / {{ obj.supervisor|default:"—" }}</td></tr>
       <tr><td class="muted">网络性质</td><td>{{ obj.get_net_type_display }}</td></tr>

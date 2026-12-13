@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ a.code }} · {{ site_name }}{% endblock %}
-{% block breadcrumb %}<a href="{% url 'assessment_list' %}">测评任务</a> / {{ a.code }}{% endblock %}
+{% block breadcrumb %}{% if request.resolver_match.url_name == 'assessment_overview' %}测评概况{% else %}<a href="{% url 'assessment_list' %}">测评任务</a>{% endif %} / {{ a.code }}{% endblock %}
 {% block content %}
 <div class="card-head">
   <div>

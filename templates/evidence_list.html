@@ -3,16 +3,21 @@
 {% block breadcrumb %}<strong>基础数据</strong> / 证据库{% endblock %}
 {% block content %}
 <div class="card-head">
-  <h1>证据材料</h1>
-  <a class="btn btn-primary" href="{% url 'evidence_add' %}{% if assessment_id %}?assessment={{ assessment_id }}{% endif %}">+ 登记证据</a>
+  <div>
+    <h1 style="margin-bottom:2px">证据材料</h1>
+    <div class="muted small">
+      {% if show_all %}全部测评任务{% elif task %}当前任务 {{ task.code }} · {{ task.system.name }}{% else %}未选择测评任务{% endif %}
+      ｜ 共 {{ total_count }} 份</div>
+  </div>
+  <a class="btn btn-primary" href="{% url 'evidence_add' %}{% if task %}?assessment={{ task.pk }}{% endif %}">+ 登记证据</a>
 </div>
 <form class="filters" method="get">
   <div class="form-row">
     <label>测评任务</label>
     <select name="assessment" onchange="this.form.submit()">
-      <option value="">全部</option>
+      <option value="all" {% if show_all %}selected{% endif %}>全部任务</option>
       {% for a in assessments %}
-        <option value="{{ a.pk }}" {% if assessment_id == a.pk|stringformat:"s" %}selected{% endif %}>
+        <option value="{{ a.pk }}" {% if not show_all and assessment_id == a.pk|stringformat:"s" %}selected{% endif %}>
           {{ a.code }} · {{ a.system.name }}</option>
       {% endfor %}
     </select>
@@ -56,7 +61,7 @@
         </td>
       </tr>
     {% empty %}
-      <tr><td colspan="8" class="empty">暂无证据材料</td></tr>
+      <tr><td colspan="8" class="empty">{% if show_all %}全部测评任务暂无证据材料{% elif task %}当前任务暂无证据材料；若要看其它任务，用右上角切换任务{% else %}尚未选择测评任务{% endif %}</td></tr>
     {% endfor %}
     </tbody>
   </table>

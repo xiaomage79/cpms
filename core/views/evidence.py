@@ -14,31 +14,36 @@ from ..models import (
 from ..permissions import assessor_required, reviewer_required
 from ..services import evidence_store
 from ..services.numbering import next_evidence_no
+from .gap import ALL_TASKS, _scope
+from .overview import current_assessment, visible_assessments
 
 
-def _assessments():
-    return Assessment.objects.select_related("system").order_by("-created_at")
+def _assessments(user):
+    return visible_assessments(user).select_related("system").order_by("-created_at")
 
 
 @assessor_required
 def evidence_list(request):
-    assessment_id = request.GET.get("assessment") or ""
     q = (request.GET.get("q") or "").strip()
     status = request.GET.get("status") or ""
-    qs = Evidence.objects.select_related("assessment", "sec_class").annotate(
-        n_files=Count("files", filter=Q(files__is_deleted=False), distinct=True),
-        n_links=Count("links", distinct=True),
+    # 与差距清单同口径（V3.20）：默认跟随右上角当前任务，``?assessment=all`` 才看全部
+    base, task, assessment_id = _scope(
+        request,
+        Evidence.objects.select_related("assessment", "sec_class").annotate(
+            n_files=Count("files", filter=Q(files__is_deleted=False), distinct=True),
+            n_links=Count("links", distinct=True),
+        ),
     )
-    if assessment_id:
-        qs = qs.filter(assessment_id=assessment_id)
+    qs = base
     if q:
         qs = qs.filter(Q(name__icontains=q) | Q(evidence_no__icontains=q))
     if status:
         qs = qs.filter(status=status)
     return render(request, "evidence_list.html", {
         "rows": qs.order_by("-created_at")[:300],
-        "assessments": _assessments(), "assessment_id": assessment_id,
-        "q": q, "status": status,
+        "assessments": _assessments(request.user), "assessment_id": assessment_id,
+        "task": task, "show_all": assessment_id == ALL_TASKS,
+        "q": q, "status": status, "total_count": base.count(),
     })
 
 
@@ -46,10 +51,13 @@ def evidence_list(request):
 def evidence_form(request, pk=None):
     obj = get_object_or_404(Evidence, pk=pk) if pk else None
     assessment = None
-    if request.GET.get("assessment"):
-        assessment = get_object_or_404(Assessment, pk=request.GET["assessment"])
+    raw = request.GET.get("assessment")
+    if raw and raw != ALL_TASKS:  # 「全部任务」视图下登记：落到当前任务
+        assessment = visible_assessments(request.user).filter(pk=raw).first()
     if obj:
         assessment = obj.assessment
+    if assessment is None and obj is None:
+        assessment = current_assessment(request)
     link_row = None
     if request.GET.get("assess_item"):
         link_row = get_object_or_404(AssessItem.objects.select_related("item"), pk=request.GET["assess_item"])
@@ -120,7 +128,7 @@ def evidence_form(request, pk=None):
     if assessment:
         classes = SecClass.objects.filter(std_version=assessment.std_version).order_by("code")
     return render(request, "evidence_form.html", {
-        "obj": obj, "assessment": assessment, "assessments": _assessments(),
+        "obj": obj, "assessment": assessment, "assessments": _assessments(request.user),
         "classes": classes, "link_row": link_row,
         "categories": EVIDENCE_CATEGORY_CHOICES,
     })

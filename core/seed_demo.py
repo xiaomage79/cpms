@@ -16,59 +16,6 @@ UNIT = {
     "description": "演示数据，可删除",
 }
 
-# ---------------------------------------------------------------- 应用
-# 应用挂在单位下，定级对象按「单位 + 应用」归属；留两个没有定级对象的应用，
-# 用于演示「未挂定级对象」的统计口径。
-# 与迁移 0005 中的 AUTO_NOTE 保持一致：命中说明该应用是历史数据自动补建的，可被演示数据覆盖。
-AUTO_APP_NOTE = "历史数据处理：由定级对象自动建立的应用，可在「应用管理」中补全信息。"
-APPS = [
-    {
-        "code": "APP-DEMO-002",
-        "unit_code": "DEMO001",
-        "name": "门户网站应用",
-        "owner": "赵工",
-        "owner_phone": "13600000001",
-        "status": "running",
-        "description": "对外政务公开与办事服务的 Web 应用，含前台站点与后台发布。",
-    },
-    {
-        "code": "APP-DEMO-003",
-        "unit_code": "DEMO001",
-        "name": "移动办公应用",
-        "owner": "钱工",
-        "owner_phone": "13600000002",
-        "status": "running",
-        "description": "移动端办公与审批，含 APP、小程序与消息推送服务。",
-    },
-    {
-        "code": "APP-DEMO-004",
-        "unit_code": "DEMO002",
-        "name": "诊疗数据服务应用",
-        "owner": "孙工",
-        "owner_phone": "13600000003",
-        "status": "building",
-        "description": "院内诊疗数据的汇聚、治理与对外数据服务接口。",
-    },
-    {
-        "code": "APP-DEMO-005",
-        "unit_code": "DEMO001",
-        "name": "人事薪酬应用",
-        "owner": "周工",
-        "owner_phone": "13600000004",
-        "status": "building",
-        "description": "人事档案与薪酬核算，尚在建设期，暂未建立定级对象。",
-    },
-    {
-        "code": "APP-DEMO-006",
-        "unit_code": "DEMO002",
-        "name": "药品管理应用",
-        "owner": "李工",
-        "owner_phone": "13600000005",
-        "status": "running",
-        "description": "药品出入库与合理用药审核，纳入医院整体等保范围。",
-    },
-]
-
 # ---------------------------------------------------------------- 定级对象
 SYSTEMS = [
     {

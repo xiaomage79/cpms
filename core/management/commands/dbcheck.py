@@ -8,7 +8,7 @@ from django.core.management.base import BaseCommand
 from django.db import connection
 from django.db.models import Count, Q
 
-from core.models import BizApp, FilingMaterial, Item, OrgUnit, StdVersion, SystemLicense
+from core.models import FilingMaterial, GradedSystem, Item, OrgUnit, StdVersion, SystemLicense
 
 
 class Command(BaseCommand):
@@ -31,7 +31,7 @@ class Command(BaseCommand):
         check("数据库连接", lambda: connection.cursor() and "ok")
         check("迁移状态", lambda: len(connection.introspection.table_names()))
         check("单位计数", lambda: OrgUnit.objects.count())
-        check("应用计数", lambda: BizApp.objects.count())
+        check("定级对象计数", lambda: GradedSystem.objects.count())
         check("条款计数", lambda: Item.objects.count())
         check("分级条款计数", lambda: {lv: Item.objects.filter(levels=str(lv)).count()
                                  for lv in (1, 2, 3, 4)})

@@ -5,10 +5,13 @@
 <div class="card-head">
   <div>
     <h1 style="margin-bottom:2px">差距清单</h1>
-    <div class="muted small">未关闭 {{ open_count }} 项 ｜ 差距由判定自动生成，符合后转「待复核」，不自动删除</div>
+    <div class="muted small">
+      {% if show_all %}全部测评任务{% elif task %}当前任务 {{ task.code }} · {{ task.system.name }}{% else %}未选择测评任务{% endif %}
+      ｜ 未关闭 {{ open_count }} 项 ｜ 共 {{ total_count }} 项
+      ｜ 差距由判定自动生成，符合后转「待复核」，不自动删除</div>
   </div>
   <div class="actions">
-    <a class="btn" href="{% url 'gap_add' %}{% if assessment_id %}?assessment={{ assessment_id }}{% endif %}">+ 手工补录</a>
+    <a class="btn" href="{% url 'gap_add' %}{% if task %}?assessment={{ task.pk }}{% endif %}">+ 手工补录</a>
   </div>
 </div>
 
@@ -16,9 +19,9 @@
   <div class="form-row">
     <label>测评任务</label>
     <select name="assessment" onchange="this.form.submit()">
-      <option value="">全部</option>
+      <option value="all" {% if show_all %}selected{% endif %}>全部任务</option>
       {% for a in assessments %}
-        <option value="{{ a.pk }}" {% if assessment_id == a.pk|stringformat:"s" %}selected{% endif %}>{{ a.code }} · {{ a.system.name }}</option>
+        <option value="{{ a.pk }}" {% if not show_all and assessment_id == a.pk|stringformat:"s" %}selected{% endif %}>{{ a.code }} · {{ a.system.name }}</option>
       {% endfor %}
     </select>
   </div>
@@ -76,7 +79,7 @@
         <td class="small">{{ g.plan_date|date:"Y-m-d"|default:"—" }}</td>
       </tr>
     {% empty %}
-      <tr><td colspan="7" class="empty">暂无差距</td></tr>
+      <tr><td colspan="7" class="empty">{% if show_all %}全部测评任务暂无差距{% elif task %}当前任务暂无差距；若要看其它任务，用右上角切换任务{% else %}尚未选择测评任务{% endif %}</td></tr>
     {% endfor %}
     </tbody>
   </table>

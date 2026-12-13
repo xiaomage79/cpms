@@ -49,10 +49,9 @@ RUN set -eux; \
 import os, django; \
 os.environ.setdefault('DJANGO_SETTINGS_MODULE','cpms.settings'); \
 django.setup(); \
-from core.models import User, OrgUnit, BizApp, GradedSystem, Assessment, AssessItem, Evidence, Gap; \
+from core.models import User, OrgUnit, GradedSystem, Assessment, AssessItem, Evidence, Gap; \
 assert User.objects.count() == 0, '种子库不得含用户'; \
 assert OrgUnit.objects.count() == 0, '种子库不得含单位'; \
-assert BizApp.objects.count() == 0, '种子库不得含应用'; \
 assert GradedSystem.objects.count() == 0, '种子库不得含定级对象'; \
 assert Assessment.objects.count() == 0, '种子库不得含测评任务'; \
 assert AssessItem.objects.count() == 0, '种子库不得含测评项实例'; \

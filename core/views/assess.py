@@ -13,16 +13,11 @@ from ..models import (
 )
 from ..permissions import admin_required, assessor_required, reviewer_required
 from ..services import assessments as assess_service
-from ..services import extras
+from ..services import clause_no
 from ..services import reports as report_service
 from ..services import scoring
 from ..services.scoring import percent
 
-# 制度 / 流程 / 人员 / 审批单的实时证据推导走可选接入：基础版为空实现
-policy_service = extras.policies
-process_service = extras.processes
-run_service = extras.runs
-staff_service = extras.staff
 from edition.capabilities import has
 
 FILTERS = {
@@ -44,6 +39,19 @@ def _get_assessment(pk):
     )
 
 
+def task_row(a):
+    """测评任务列表行的统一口径：判定进度、得分率（列表页与登记填报共用）。"""
+    total = a.total_items or a.rows.count()
+    judged = a.rows.exclude(result="").count()
+    return {
+        "obj": a,
+        "total": total,
+        "judged": judged,
+        "progress": round(judged / total * 100, 1) if total else 0,
+        "score": percent(a.score_rate),
+    }
+
+
 @assessor_required
 def assessment_list(request):
     status = request.GET.get("status") or ""
@@ -53,15 +61,7 @@ def assessment_list(request):
         qs = qs.filter(status=status)
     if q:
         qs = qs.filter(Q(code__icontains=q) | Q(system__name__icontains=q))
-    rows = []
-    for a in qs.order_by("-created_at"):
-        total = a.total_items or a.rows.count()
-        judged = a.rows.exclude(result="").count()
-        rows.append({
-            "obj": a, "total": total, "judged": judged,
-            "progress": round(judged / total * 100, 1) if total else 0,
-            "score": percent(a.score_rate),
-        })
+    rows = [task_row(a) for a in qs.order_by("-created_at")]
     return render(request, "assessment_list.html", {
         "rows": rows, "status": status, "q": q,
         "status_choices": Assessment._meta.get_field("status").choices,
@@ -141,12 +141,50 @@ def assessment_detail(request, pk):
 def fill(request, pk):
     a = _get_assessment(pk)
     class_id = request.GET.get("class") or ""
+    control_id = request.GET.get("control") or ""
     state = request.GET.get("state") or "all"
     row_id = request.GET.get("row") or ""
+
+    # 标准章节号（V3.14）：安全类 8.1 / 控制点 8.1.1 / 条款 8.1.1 a)
+    classes_no, controls_by_class, item_map = clause_no.build(a.std_version, a.level)
+    ctrl_no = clause_no.control_no_map(controls_by_class)
+    class_by_id = {c.pk: c for c in classes_no}
+
+    # 筛选条（V3.17）：能力域 = 安全类、能力项 = 控制点、判定 = 符合性 / 复核状态。
+    # 控制点下拉只列本任务实际存在的控制点，并按安全类分组；已选安全类时只留该类。
+    class_order = {c.pk: i for i, c in enumerate(classes_no)}
+    seen = {}
+    for co in a.rows.values("control_id", "control__code", "control__name", "sec_class_id"):
+        if co["control_id"] in seen:
+            continue
+        seen[co["control_id"]] = {
+            "id": co["control_id"],
+            "code": ctrl_no.get(co["control_id"], co["control__code"]),
+            "name": co["control__name"],
+            "class_id": co["sec_class_id"],
+        }
+    control_groups = []
+    ctrl_group_index = {}
+    for opt in sorted(seen.values(), key=lambda r: (class_order.get(r["class_id"], 99), r["code"])):
+        if class_id and str(opt["class_id"]) != str(class_id):
+            continue
+        grp = ctrl_group_index.get(opt["class_id"])
+        if grp is None:
+            cobj = class_by_id.get(opt["class_id"])
+            disp = getattr(cobj, "disp_no", "") or ""
+            grp = {"label": f"{disp} {cobj.name if cobj else ''}".strip(), "controls": []}
+            ctrl_group_index[opt["class_id"]] = grp
+            control_groups.append(grp)
+        grp["controls"].append(opt)
+    valid_ctrl = {str(o["id"]) for g in control_groups for o in g["controls"]}
+    if control_id and control_id not in valid_ctrl:
+        control_id = ""
 
     base = a.rows.select_related("item", "control", "sec_class")
     if class_id:
         base = base.filter(sec_class_id=class_id)
+    if control_id:
+        base = base.filter(control_id=control_id)
     if state in ("unjudged",):
         base = base.filter(result="")
     elif state in ("nonconform", "partial", "conform", "na"):
@@ -157,17 +195,23 @@ def fill(request, pk):
     rows = list(base.order_by("item__code"))
     current = None
     if row_id:
-        current = a.rows.select_related("item", "control", "sec_class").filter(pk=row_id).first()
+        current = next((r for r in rows if str(r.pk) == str(row_id)), None)
     if current is None and rows:
         current = rows[0]
+
+    for r in rows:
+        clause_no.apply_to_row(r, item_map)
+    if current is not None:
+        clause_no.apply_to_row(current, item_map)
 
     classes = []
     for cls in a.rows.values("sec_class__code", "sec_class__name", "sec_class_id").distinct().order_by("sec_class__code"):
         total = a.rows.filter(sec_class_id=cls["sec_class_id"]).count()
         judged = a.rows.filter(sec_class_id=cls["sec_class_id"]).exclude(result="").count()
+        cls_obj = class_by_id.get(cls["sec_class_id"])
         classes.append({
             "id": cls["sec_class_id"],
-            "code": cls["sec_class__code"],
+            "code": getattr(cls_obj, "disp_no", cls["sec_class__code"]),
             "name": cls["sec_class__name"],
             "total": total,
             "judged": judged,
@@ -186,13 +230,13 @@ def fill(request, pk):
         if group is None:
             stat = class_stat.get(r.sec_class_id, {})
             group = {
-                "code": r.control.code,
+                "code": ctrl_no.get(r.control_id, r.control.code),
                 "name": r.control.name,
                 "rows": [],
                 "total": 0,
                 "judged": 0,
                 "new_class": r.sec_class_id != last_class_id,
-                "class_label": f"{r.sec_class.code} {r.sec_class.name}",
+                "class_label": f"{ctrl_no.get(r.control_id, r.control.code).rsplit('.', 1)[0]} {r.sec_class.name}",
                 "class_stat": stat,
             }
             last_class_id = r.sec_class_id
@@ -206,13 +250,6 @@ def fill(request, pk):
     if current:
         linked = current.evidence_links.select_related("evidence")
     available = Evidence.objects.filter(assessment=a, status="active").order_by("-created_at")[:50]
-    # 依据制度：条款要求形成制度且该制度已上传正文的，自动作为证据出现在右栏（不写证据库）
-    policy_evidences = policy_service.evidence_for_item(a, current.item_id) if current else []
-    # 依据流程：条款要求走流程且该流程已发布的，同样自动带出（V2.1）
-    process_evidences = process_service.evidence_for_item(a, current.item_id) if current else []
-    # 人员材料：人员中心（背景调查/技能考核/保密协议）已上传附件且单位/应用匹配的，自动带出（V2.8）
-    staff_evidences = staff_service.evidence_for_item(a, current.item_id) if current else []
-    run_evidences = run_service.run_evidence_for_item(a, current.item_id) if current else []
 
     idx = None
     if current and rows:
@@ -223,14 +260,20 @@ def fill(request, pk):
     prev_row = rows[idx - 1] if idx not in (None, 0) else None
     next_row = rows[idx + 1] if idx is not None and idx + 1 < len(rows) else None
 
+    current_class = class_by_id.get(current.sec_class_id) if current else None
+    current_control = None
+    if current is not None:
+        current_control = next(
+            (c for c in controls_by_class.get(current.sec_class_id, []) if c.pk == current.control_id),
+            None,
+        )
+
     return render(request, "fill.html", {
         "a": a, "classes": classes, "rows": rows, "current": current,
+        "current_class": current_class, "current_control": current_control, "level": a.level,
         "class_id": class_id, "state": state, "filters": FILTERS,
+        "control_id": control_id, "control_groups": control_groups,
         "linked": linked, "available": available,
-        "policy_evidences": policy_evidences,
-        "process_evidences": process_evidences,
-        "staff_evidences": staff_evidences,
-        "run_evidences": run_evidences,
         "prev_row": prev_row, "next_row": next_row,
         "judged_in_view": sum(1 for r in rows if r.result),
         "selected_class": selected_class, "groups": groups,
@@ -257,9 +300,13 @@ def save_row(request, pk, row_id):
         "na_reason": request.POST.get("na_reason"),
         "result": request.POST.get("result"),
     }
+    back = (
+        f"/assessments/{a.pk}/fill/?class={request.POST.get('class_id') or ''}"
+        f"&control={request.POST.get('control_id') or ''}"
+    )
     if data["is_applicable"] is False and not (data["na_reason"] or "").strip():
         messages.error(request, "标记不适用时必须填写不适用理由")
-        return redirect(request.POST.get("next") or f"/assessments/{a.pk}/fill/?row={row.pk}")
+        return redirect(request.POST.get("next") or f"{back}&row={row.pk}")
 
     # 提交复核
     if request.POST.get("action") == "submit":
@@ -277,8 +324,8 @@ def save_row(request, pk, row_id):
 
     nxt = request.POST.get("next_row")
     if request.POST.get("action") == "save_next" and nxt:
-        return redirect(f"/assessments/{a.pk}/fill/?class={request.POST.get('class_id') or ''}&row={nxt}")
-    return redirect(f"/assessments/{a.pk}/fill/?class={request.POST.get('class_id') or ''}&row={row.pk}")
+        return redirect(f"{back}&row={nxt}")
+    return redirect(f"{back}&row={row.pk}")
 
 
 @assessor_required

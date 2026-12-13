@@ -178,45 +178,6 @@ class OrgUnit(TimeStampedModel):
         return "启用" if self.status == 1 else "停用"
 
 
-class BizApp(TimeStampedModel):
-    """应用：单位下承载具体业务的软件应用，定级对象在单位之下再选应用。
-
-    应用是比定级对象更细的一层——一个单位可有多个应用，一个应用对应一个定级对象；
-    应用编码由管理员维护，定级对象与管理制度都按它对齐归属。
-    """
-
-    STATUS_CHOICES = [("running", "运行中"), ("building", "在建"), ("stopped", "已下线")]
-
-    unit = models.ForeignKey(
-        OrgUnit, verbose_name="所属单位", on_delete=models.PROTECT,
-        related_name="apps", db_column="unit_id",
-    )
-    name = models.CharField("应用名称", max_length=200)
-    code = models.CharField("应用编码", max_length=50, unique=True)
-    owner = models.CharField("应用负责人", max_length=100, blank=True, default="")
-    owner_phone = models.CharField("负责人电话", max_length=30, blank=True, default="")
-    status = models.CharField("运行状态", max_length=20, choices=STATUS_CHOICES, default="running")
-    description = models.TextField("应用简介", blank=True, default="")
-    is_deleted = models.BooleanField("逻辑删除", default=False)
-
-    class Meta:
-        db_table = "biz_app"
-        verbose_name = "应用"
-        verbose_name_plural = "应用"
-        ordering = ["unit__name", "name"]
-        indexes = [
-            models.Index(fields=["unit"], name="idx_biz_app_unit"),
-            models.Index(fields=["status"], name="idx_biz_app_status"),
-        ]
-
-    def __str__(self):
-        return f"{self.name}（{self.code}）"
-
-    @property
-    def status_label(self):
-        return dict(self.STATUS_CHOICES).get(self.status, self.status)
-
-
 class GradedSystem(TimeStampedModel):
     """定级对象（被测信息系统）。"""
 
@@ -226,12 +187,6 @@ class GradedSystem(TimeStampedModel):
     unit = models.ForeignKey(
         OrgUnit, verbose_name="所属单位", on_delete=models.PROTECT,
         related_name="systems", db_column="unit_id",
-    )
-    app = models.ForeignKey(
-        BizApp, verbose_name="所属应用", on_delete=models.PROTECT,
-        related_name="systems", db_column="app_id",
-        null=True, blank=True,
-        help_text="应用挂在单位下；保存时校验二者一致，历史数据可为空",
     )
     name = models.CharField("系统名称", max_length=200)
     code = models.CharField("系统编码", max_length=50, unique=True)
@@ -259,18 +214,11 @@ class GradedSystem(TimeStampedModel):
         verbose_name_plural = "定级对象"
         indexes = [
             models.Index(fields=["unit"], name="idx_system_unit"),
-            models.Index(fields=["app"], name="idx_system_app"),
             models.Index(fields=["level"], name="idx_system_level"),
         ]
 
     def __str__(self):
         return self.name
-
-    def clean(self):
-        from django.core.exceptions import ValidationError
-
-        if self.app_id and self.unit_id and self.app.unit_id != self.unit_id:
-            raise ValidationError({"app": "应用与定级对象的所属单位不一致"})
 
     @property
     def ext_list(self):
@@ -1249,11 +1197,11 @@ class PolicyDoc(TimeStampedModel):
         null=True, blank=True,
         help_text="单位级必填；历史台账未归属时为空",
     )
-    app = models.ForeignKey(
-        BizApp, verbose_name="适用应用", on_delete=models.PROTECT,
-        related_name="policies", db_column="app_id",
+    system = models.ForeignKey(
+        GradedSystem, verbose_name="适用定级对象", on_delete=models.PROTECT,
+        related_name="policies", db_column="system_id",
         null=True, blank=True,
-        help_text="仅在制度只约束某个具体应用时填写",
+        help_text="仅在制度只约束某个具体定级对象时填写；为空表示全单位适用",
     )
 
     # 编写完成的制度正文（与参考模板分开存放）
@@ -1279,8 +1227,8 @@ class PolicyDoc(TimeStampedModel):
     def clean(self):
         from django.core.exceptions import ValidationError
 
-        if self.app_id and self.unit_id and self.app.unit_id != self.unit_id:
-            raise ValidationError({"app": "适用应用不属于该单位"})
+        if self.system_id and self.unit_id and self.system.unit_id != self.unit_id:
+            raise ValidationError({"system": "适用定级对象不属于该单位"})
 
     @property
     def has_document(self):
@@ -1343,11 +1291,11 @@ class StaffRecord(TimeStampedModel):
         OrgUnit, verbose_name="所属单位", on_delete=models.PROTECT,
         related_name="staff_records", db_column="unit_id",
     )
-    app = models.ForeignKey(
-        BizApp, verbose_name="适用应用", on_delete=models.PROTECT,
-        related_name="staff_records", db_column="app_id",
+    system = models.ForeignKey(
+        GradedSystem, verbose_name="适用定级对象", on_delete=models.PROTECT,
+        related_name="staff_records", db_column="system_id",
         null=True, blank=True,
-        help_text="仅当材料只针对某个具体应用的人员时填写",
+        help_text="仅当材料只针对某个具体定级对象的人员时填写；为空表示全单位适用",
     )
     type = models.CharField("材料类型", max_length=20, choices=STAFF_RECORD_CHOICES)
     person_name = models.CharField("人员姓名", max_length=100)
@@ -1377,8 +1325,8 @@ class StaffRecord(TimeStampedModel):
     def clean(self):
         from django.core.exceptions import ValidationError
 
-        if self.app_id and self.unit_id and self.app.unit_id != self.unit_id:
-            raise ValidationError({"app": "适用应用不属于该单位"})
+        if self.system_id and self.unit_id and self.system.unit_id != self.unit_id:
+            raise ValidationError({"system": "适用定级对象不属于该单位"})
 
     @property
     def type_label(self):
@@ -1425,11 +1373,11 @@ class ProcessDef(TimeStampedModel):
         null=True, blank=True,
         help_text="单位级必填；历史台账未归属时为空",
     )
-    app = models.ForeignKey(
-        BizApp, verbose_name="适用应用", on_delete=models.PROTECT,
-        related_name="processes", db_column="app_id",
+    system = models.ForeignKey(
+        GradedSystem, verbose_name="适用定级对象", on_delete=models.PROTECT,
+        related_name="process_defs", db_column="system_id",
         null=True, blank=True,
-        help_text="仅在流程只适用于某个具体应用时填写",
+        help_text="仅在流程只适用于某个具体定级对象时填写；为空表示全单位适用",
     )
     policy = models.ForeignKey(
         PolicyDoc, verbose_name="配套制度", on_delete=models.SET_NULL,
@@ -1460,8 +1408,8 @@ class ProcessDef(TimeStampedModel):
     def clean(self):
         from django.core.exceptions import ValidationError
 
-        if self.app_id and self.unit_id and self.app.unit_id != self.unit_id:
-            raise ValidationError({"app": "适用应用不属于该单位"})
+        if self.system_id and self.unit_id and self.system.unit_id != self.unit_id:
+            raise ValidationError({"system": "适用定级对象不属于该单位"})
 
     @property
     def status_label(self):
@@ -1536,11 +1484,11 @@ class ProcessInstance(TimeStampedModel):
         OrgUnit, verbose_name="所属单位", on_delete=models.PROTECT,
         related_name="process_runs", db_column="unit_id",
     )
-    app = models.ForeignKey(
-        BizApp, verbose_name="适用应用", on_delete=models.PROTECT,
-        related_name="process_runs", db_column="app_id",
+    system = models.ForeignKey(
+        GradedSystem, verbose_name="适用定级对象", on_delete=models.PROTECT,
+        related_name="process_runs", db_column="system_id",
         null=True, blank=True,
-        help_text="仅当本次审批只针对某个具体应用时填写",
+        help_text="仅当本次审批只针对某个具体定级对象时填写；为空表示全单位适用",
     )
     title = models.CharField("流程单标题", max_length=200)
     person_name = models.CharField("涉及人员", max_length=100, blank=True, default="")
@@ -1569,8 +1517,8 @@ class ProcessInstance(TimeStampedModel):
     def clean(self):
         from django.core.exceptions import ValidationError
 
-        if self.app_id and self.unit_id and self.app.unit_id != self.unit_id:
-            raise ValidationError({"app": "适用应用不属于该单位"})
+        if self.system_id and self.unit_id and self.system.unit_id != self.unit_id:
+            raise ValidationError({"system": "适用定级对象不属于该单位"})
 
     @property
     def status_label(self):

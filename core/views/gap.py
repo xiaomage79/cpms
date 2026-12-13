@@ -7,17 +7,40 @@ from ..models import Assessment, AssessItem, Evidence, Gap, OrgUnit
 from ..permissions import assessor_required, reviewer_required
 from ..services import gaps as gap_service
 from ..services.numbering import next_gap_no
+from .overview import current_assessment, visible_assessments
+
+ALL_TASKS = "all"
+
+
+def _scope(request, model_qs):
+    """按右上角当前任务收敛查询集（V3.20）。
+
+    返回 ``(qs, task, task_id)``：``?assessment=all`` 表示显式看全部任务；
+    其余情况（含未传参）一律落到会话里的当前任务，传了不可见或不存在的 id 也回落到当前任务。
+    """
+    raw = request.GET.get("assessment")
+    if raw == ALL_TASKS:
+        return model_qs, None, ALL_TASKS
+    task = None
+    if raw and str(raw).isdigit():  # 非数字 id 一律视为无效，回落当前任务
+        task = visible_assessments(request.user).filter(pk=raw).first()
+    if task is None:
+        task = current_assessment(request)
+    qs = model_qs.filter(assessment=task) if task is not None else model_qs.none()
+    # 统一成字符串，模板里与 ``a.pk|stringformat:"s"`` 比较才能命中选中态
+    return qs, task, (str(task.pk) if task is not None else "")
 
 
 @assessor_required
 def gap_list(request):
-    assessment_id = request.GET.get("assessment") or ""
     status = request.GET.get("status") or ""
     risk = request.GET.get("risk") or ""
     q = (request.GET.get("q") or "").strip()
-    qs = Gap.objects.select_related("assessment", "assess_item__item", "owner_unit")
-    if assessment_id:
-        qs = qs.filter(assessment_id=assessment_id)
+    base, task, assessment_id = _scope(
+        request, Gap.objects.select_related("assessment", "assess_item__item", "owner_unit")
+    )
+    open_count = base.exclude(status__in=["verified", "waived"]).count()
+    qs = base
     if status == "open":
         qs = qs.exclude(status__in=["verified", "waived"])
     elif status:
@@ -29,9 +52,11 @@ def gap_list(request):
                        | Q(assess_item__item__code__icontains=q))
     return render(request, "gap_list.html", {
         "rows": qs.order_by("risk_level", "gap_no")[:400],
-        "assessments": Assessment.objects.order_by("-created_at"),
-        "assessment_id": assessment_id, "status": status, "risk": risk, "q": q,
-        "open_count": Gap.objects.exclude(status__in=["verified", "waived"]).count(),
+        "assessments": visible_assessments(request.user).order_by("-created_at"),
+        "assessment_id": assessment_id, "task": task, "show_all": assessment_id == ALL_TASKS,
+        "status": status, "risk": risk, "q": q,
+        "open_count": open_count,
+        "total_count": base.count(),
     })
 
 
@@ -87,7 +112,14 @@ def gap_close(request, pk):
 def gap_add(request):
     assessment_id = request.GET.get("assessment") or ""
     row_id = request.GET.get("row") or ""
-    assessment = get_object_or_404(Assessment, pk=assessment_id) if assessment_id else None
+    if assessment_id == ALL_TASKS:  # 「全部任务」视图下补录：落到当前任务
+        assessment_id = ""
+    if assessment_id:
+        assessment = visible_assessments(request.user).filter(pk=assessment_id).first()
+        if assessment is None:
+            assessment = current_assessment(request)
+    else:
+        assessment = current_assessment(request)
     if request.method == "POST":
         assessment = get_object_or_404(Assessment, pk=request.POST.get("assessment"))
         row = get_object_or_404(assessment.rows.select_related("item"), pk=request.POST.get("assess_item"))
@@ -108,6 +140,6 @@ def gap_add(request):
         return redirect("gap_list")
     rows = assessment.rows.select_related("item").order_by("item__code") if assessment else []
     return render(request, "gap_form.html", {
-        "assessments": Assessment.objects.order_by("-created_at"),
+        "assessments": visible_assessments(request.user).order_by("-created_at"),
         "assessment": assessment, "rows": rows, "row_id": row_id,
     })

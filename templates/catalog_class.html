@@ -1,54 +1,105 @@
 {% extends "base.html" %}
-{% block title %}{{ cls.code }} {{ cls.name }} · {{ site_name }}{% endblock %}
-{% block breadcrumb %}<a href="{% url 'catalog_home' %}">条款库</a> / {{ cls.code }} {{ cls.name }}{% endblock %}
+{% block title %}{{ cls.disp_no }} {{ cls.name }} · 条款库 · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'catalog_home' %}">基础数据</a> /
+  <a href="{% url 'catalog_home' %}">条款库</a> / {{ cls.disp_no }} {{ cls.name }}{% endblock %}
+
 {% block content %}
 <div class="card-head">
   <div>
-    <h1 style="margin-bottom:2px">{{ cls.code }} {{ cls.name }}</h1>
+    <h1 style="margin-bottom:2px">{{ cls.name }}</h1>
     <div class="muted small">
-      {{ cls.part_label }} ｜ 控制点 {{ controls|length }} 个 ｜
-      测评项 {{ cls.items.count }} 条 ｜ 权重 {{ weight.weight|default:"未设置" }}
+      章节 {{ cls.disp_no }} ｜ {{ cls.part_label }}部分 ｜ 控制点 {{ controls|length }} 个 ｜
+      测评项 {{ item_total }} 条 ｜ {{ level_label }} ｜ 权重 {{ weight.weight|default:"未设置" }}
     </div>
   </div>
-  <a class="btn" href="{% url 'catalog_home' %}">返回条款库</a>
+  <div class="actions">
+    <a class="btn" href="{% url 'ops_class' cls.pk %}?level={{ level }}">运维中心视图</a>
+    <a class="btn" href="{% url 'catalog_home' %}?level={{ level }}">返回条款库</a>
+  </div>
 </div>
 
-{% for c in controls %}
-<div class="card">
-  <div class="card-head">
-    <h2 style="font-size:15px">{{ c.code }} {{ c.name }}
-      <span class="muted small" style="font-weight:400">（{{ c.items.count }} 项）</span>
-    </h2>
+<form class="filter-bar" method="get">
+  <div class="filter-field" style="flex:0 1 150px">
+    <label for="f-level">等级</label>
+    <select id="f-level" name="level" onchange="this.form.submit()">
+      {% for code, label in level_options %}
+      <option value="{{ code }}" {% if code == level %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
   </div>
+  <div class="filter-field" style="flex:1 1 180px">
+    <label for="f-control">控制点</label>
+    <select id="f-control" name="control" onchange="this.form.submit()">
+      <option value="">全部</option>
+      {% for c in all_controls %}
+      <option value="{{ c.pk }}" {% if control_id == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.disp_no }} {{ c.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="filter-field" style="flex:0 1 150px">
+    <label for="f-importance">重要程度</label>
+    <select id="f-importance" name="importance" onchange="this.form.submit()">
+      <option value="">全部</option>
+      <option value="key" {% if importance == 'key' %}selected{% endif %}>关键</option>
+      <option value="important" {% if importance == 'important' %}selected{% endif %}>重要</option>
+      <option value="normal" {% if importance == 'normal' %}selected{% endif %}>一般</option>
+    </select>
+  </div>
+  <div class="filter-field" style="flex:0 1 140px">
+    <label for="f-method">方式</label>
+    <select id="f-method" name="method" onchange="this.form.submit()">
+      <option value="">全部</option>
+      <option value="interview" {% if method == 'interview' %}selected{% endif %}>访谈</option>
+      <option value="check" {% if method == 'check' %}selected{% endif %}>检查</option>
+      <option value="test" {% if method == 'test' %}selected{% endif %}>测试</option>
+    </select>
+  </div>
+  <div class="filter-field" style="flex:2 1 240px">
+    <label for="f-q">关键词</label>
+    <input id="f-q" type="text" name="q" value="{{ q }}" placeholder="原文关键词 / 条款号 / 控制点">
+  </div>
+  <div class="filter-actions">
+    <a class="btn" href="{% url 'catalog_class' cls.pk %}?level={{ level }}">重置</a>
+  </div>
+</form>
+
+<div class="card tight">
   <div class="table-wrap">
-  <table class="table">
+  <table class="table clause-table">
     <thead><tr>
-      <th style="width:120px">编号</th><th>要求要点</th>
-      <th style="width:70px">程度</th><th style="width:80px">方式</th>
-      <th style="width:60px">条款号</th><th style="width:60px"></th>
+      <th style="width:74px" class="nowrap">章节号</th>
+      <th style="width:140px">控制点</th>
+      <th style="width:104px" class="nowrap">条款号</th>
+      <th style="width:66px" class="nowrap">程度</th>
+      <th>要求要点</th>
+      <th style="width:72px">方式</th>
+      <th style="width:72px"></th>
     </tr></thead>
     <tbody>
-    {% for it in c.items.all %}
+    {% for c in controls %}
+      {% for it in c.items_view %}
       <tr>
-        <td class="mono">{{ it.code }}</td>
-        <td>{{ it.requirement }}
-          {% if it.title != it.requirement %}<div class="small muted">{{ it.title }}</div>{% endif %}
-        </td>
+        <td class="mono nowrap">{{ cls.disp_no }}</td>
+        <td>{{ c.name }}</td>
+        <td class="mono nowrap">{{ it.disp_no }}</td>
         <td>
           {% if it.importance == 'key' %}<span class="badge badge-key">关键</span>
           {% elif it.importance == 'important' %}<span class="badge badge-important">重要</span>
           {% else %}<span class="badge badge-normal">一般</span>{% endif %}
         </td>
+        <td>
+          <span class="mono muted">{{ it.letter_no }}</span> {{ it.requirement }}
+          {% if it.title and it.title != it.requirement %}<div class="small muted">{{ it.title }}</div>{% endif %}
+        </td>
         <td class="small">{{ it.method_label }}</td>
-        <td class="mono small">{{ it.clause_no|default:"—" }}</td>
         <td>{% if caps.clause_admin %}<a class="btn btn-sm" href="{% url 'item_edit' it.pk %}">编辑</a>{% else %}<span class="muted small">—</span>{% endif %}</td>
       </tr>
+      {% endfor %}
+    {% empty %}
+      <tr><td colspan="7" class="empty">没有符合条件的条款；可放宽「控制点 / 程度 / 方式」筛选</td></tr>
     {% endfor %}
     </tbody>
   </table>
   </div>
 </div>
-{% empty %}
-  <div class="card empty">该安全类下暂无控制点</div>
-{% endfor %}
 {% endblock %}

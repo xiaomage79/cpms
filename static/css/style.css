@@ -53,6 +53,8 @@ h3{font-size:15px}
 }
 .menu-item:hover{background:rgba(255,255,255,.05);text-decoration:none;color:#fff}
 .menu-item.active{background:rgba(37,99,235,.18);border-left-color:var(--primary);color:#fff}
+/* 二级菜单（V3.13 运维中心下的安全类）：缩进一级、字号略小，避免与一级条目混淆 */
+.menu-item-sub{padding-left:32px;font-size:12.5px;color:#aeb9c8}
 .sidebar-foot{padding:14px 18px;font-size:11px;color:#5a6678;border-top:1px solid rgba(255,255,255,.08)}
 
 .main{flex:1;min-width:0;display:flex;flex-direction:column}
@@ -173,11 +175,37 @@ body.fill-mode .content{flex:1 1 auto;min-height:0;display:flex;flex-direction:c
   overflow:hidden;padding-top:16px;padding-bottom:14px}
 body.fill-mode .fill-layout{flex:1 1 auto;min-height:0;align-items:stretch;grid-template-rows:minmax(0,1fr)}
 
-/* 填报页头部：标题与筛选同一行，少占纵向空间 */
-.fill-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:10px}
+/* 填报页头部（V3.19）：标题与元信息压成同一行，右侧按钮同排 */
+.fill-head{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:10px}
+.fill-title{display:flex;align-items:baseline;gap:12px;min-width:0;flex-wrap:nowrap}
+.fill-title h1{font-size:19px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fill-meta{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .fill-tools{display:flex;align-items:center;gap:8px;flex:0 0 auto}
 .fill-tools .filters{margin-bottom:0}
 .fill-tools select{min-width:132px}
+.fill-item-head{margin-bottom:8px;gap:10px;flex-wrap:nowrap}
+.fill-item-head .crumb{margin-bottom:0;min-width:0;flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fill-item-badges{flex:0 0 auto;display:flex;gap:6px;align-items:center}
+
+/* 填报页紧凑筛选（V3.18）：左栏顶部一行三个小下拉，替换 V3.17 的页头整行筛选条 */
+.fill-mini{flex:0 0 auto;display:flex;flex-wrap:nowrap;gap:6px;padding:8px 10px;
+  border-bottom:1px solid var(--line);background:var(--card)}
+.fill-mini select{
+  flex:1 1 0;min-width:0;height:28px;padding:0 15px 0 7px;
+  font:inherit;font-size:11px;line-height:1;
+  border:1px solid var(--line);border-radius:6px;background-color:var(--card);color:var(--ink);
+  -webkit-appearance:none;appearance:none;cursor:pointer;
+  text-overflow:ellipsis;white-space:nowrap;overflow:hidden;
+  background-image:linear-gradient(45deg,transparent 50%,#8a95a5 50%),
+                   linear-gradient(135deg,#8a95a5 50%,transparent 50%);
+  background-position:calc(100% - 11px) 50%,calc(100% - 7px) 50%;
+  background-size:4px 4px,4px 4px;background-repeat:no-repeat;
+}
+.fill-mini select:nth-of-type(1){flex-grow:1.08}
+.fill-mini select:nth-of-type(2){flex-grow:1.08}
+.fill-mini select:nth-of-type(3){flex-grow:0.96}
+.fill-mini select:hover{border-color:#c7d2e3}
+.fill-mini select:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
 
 /* 左栏：整栏一个滚壳，内部滚动，避免固定卡片压住下方条款 */
 .fill-nav{display:flex;flex-direction:column;min-height:0;
@@ -338,3 +366,116 @@ body.fill-mode .panel,body.fill-mode .panel-side{position:static;height:auto;min
 .edition-menu{position:absolute;right:0;top:100%;z-index:30;min-width:150px;padding:6px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(15,23,42,.12)}
 .edition-menu a,.edition-menu .link-btn{display:block;width:100%;text-align:left;padding:6px 8px;border-radius:5px;color:#334155;font-size:12.5px}
 .edition-menu a:hover,.edition-menu .link-btn:hover{background:#f1f5f9}
+
+/* ---------------------------------------------------------- 控制点标签页（V3.13） */
+/* 运维中心：安全类作二级菜单，控制点在页内以标签切换，视觉参照「标题 + 标签条」布局 */
+.tabs{
+  display:flex;flex-wrap:wrap;gap:8px;padding:12px 0 14px;
+  border-bottom:1px solid var(--line);margin-bottom:14px;
+}
+.tab{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:7px 13px;border:1px solid var(--line);border-radius:6px;
+  background:#fff;color:#334155;font-size:13px;font-family:inherit;
+  cursor:pointer;line-height:1.4;
+}
+.tab:hover{border-color:#c7d2e3;background:#f8fafc}
+.tab.active{background:var(--primary);border-color:var(--primary);color:#fff}
+.tab.active:hover{background:var(--primary-d);border-color:var(--primary-d)}
+.tab .tab-code{font-family:ui-monospace,Consolas,monospace;font-size:12px;opacity:.75}
+.tab .tab-n{
+  min-width:20px;padding:0 6px;border-radius:999px;background:#eef2f7;color:var(--muted);
+  font-size:11.5px;text-align:center;
+}
+.tab.active .tab-n{background:rgba(255,255,255,.22);color:#fff}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+.tab-panel .panel-head{
+  display:flex;justify-content:space-between;align-items:baseline;
+  gap:12px;margin-bottom:10px;
+}
+.tab-panel .panel-head h3{margin:0;font-size:15px}
+.cls-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.cls-card{
+  display:block;padding:13px 14px;border:1px solid var(--line);border-radius:var(--radius);
+  background:#fff;color:var(--ink);
+}
+.cls-card:hover{border-color:var(--primary);text-decoration:none;box-shadow:0 2px 10px rgba(37,99,235,.08)}
+.cls-card .cls-code{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--muted)}
+.cls-card .cls-name{font-weight:600;margin:2px 0 6px}
+.cls-card .cls-meta{font-size:12px;color:var(--muted)}
+
+/* 标签页空态（V3.15：控制点标签暂不承载条款） */
+.panel-empty{
+  padding:44px 20px;text-align:center;border:1px dashed var(--line);
+  border-radius:var(--radius);background:#fbfcfe;
+}
+.panel-empty-title{font-size:15px;font-weight:600;margin-bottom:6px}
+
+/* 表格与工具条细节（V3.15）：编号、等级等短列不折行 */
+.nowrap{white-space:nowrap}
+.table .btn{white-space:nowrap}
+
+/* ---------------------------------------------------------- 顶栏测评任务切换（V3.14） */
+/* 精简为「标签 + 原生下拉」，选中即切换，不再有按钮与浮层 */
+.topbar-task{display:flex;align-items:center;gap:8px}
+.topbar-task label{color:var(--muted);font-size:12.5px;line-height:1}
+.topbar-task select{
+  -webkit-appearance:none;appearance:none;
+  max-width:280px;padding:6px 30px 6px 10px;
+  border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);
+  font:inherit;font-size:13px;line-height:1.45;cursor:pointer;
+  text-overflow:ellipsis;white-space:nowrap;
+  background-image:
+    linear-gradient(45deg,transparent 50%,#8a95a5 50%),
+    linear-gradient(135deg,#8a95a5 50%,transparent 50%);
+  background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%;
+  background-size:5px 5px,5px 5px;background-repeat:no-repeat;
+}
+.topbar-task select:hover{border-color:#c7d2e3}
+.topbar-task select:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+@media (max-width:1100px){.topbar-task select{max-width:200px}}
+
+/* ---------------------------------------------------------- 条款库筛选条（V3.14） */
+/* 参考图口径：标签在上、控件在下，一行平铺；下拉默认「全部」，末尾「重置」 */
+.filter-bar{
+  display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 14px;
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:14px 16px;margin-bottom:16px;
+}
+.filter-field{display:flex;flex-direction:column;gap:6px;min-width:132px}
+.filter-field>label{font-size:12.5px;color:var(--muted);line-height:1;font-weight:400}
+.filter-field select,.filter-field input[type=text]{
+  width:100%;height:36px;padding:0 10px;border:1px solid var(--line);border-radius:6px;
+  background:var(--card);color:var(--ink);font:inherit;font-size:13px;line-height:1.45;
+}
+.filter-field select{
+  -webkit-appearance:none;appearance:none;padding-right:30px;cursor:pointer;
+  background-image:linear-gradient(45deg,transparent 50%,#8a95a5 50%),
+                   linear-gradient(135deg,#8a95a5 50%,transparent 50%);
+  background-position:calc(100% - 14px) 50%,calc(100% - 9px) 50%;
+  background-size:5px 5px,5px 5px;background-repeat:no-repeat;
+}
+.filter-field select:hover,.filter-field input[type=text]:hover{border-color:#c7d2e3}
+.filter-field select:focus,.filter-field input[type=text]:focus{
+  outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(37,99,235,.12);
+}
+.filter-field input[type=text]::placeholder{color:#9aa4b2}
+.filter-actions{display:flex;align-items:center;gap:8px}
+.filter-bar .btn{height:36px;display:inline-flex;align-items:center;padding:0 16px}
+
+/* ---------------------------------------------------------- 条款库全部条款 + 权重页（V3.15） */
+/* 平铺表里的安全类分节行 */
+.cls-row td{
+  background:#f7f9fc;border-bottom:1px solid var(--line);
+  font-weight:600;padding:9px 14px;
+}
+.cls-row .mono{font-weight:400;color:var(--muted);margin-right:6px}
+/* 权重输入与合计提示 */
+.w-input{
+  width:112px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;
+  font:inherit;font-size:13px;text-align:right;color:var(--ink);background:var(--card);
+}
+.w-input:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.ok{color:#15803d}
+.warn{color:#b45309}

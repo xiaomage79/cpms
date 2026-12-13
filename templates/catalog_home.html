@@ -1,25 +1,20 @@
 {% extends "base.html" %}
 {% block title %}条款库 · {{ site_name }}{% endblock %}
 {% block breadcrumb %}<strong>基础数据</strong> / 条款库{% endblock %}
+
 {% block content %}
 <div class="card-head">
   <div>
     <h1 style="margin-bottom:2px">条款库</h1>
     <div class="muted small">
-      {% if std %}{{ std.std_no }} {{ std.name }}（{{ std.get_status_display }}）{% else %}未初始化{% endif %}
-      ｜ 当前等级 {{ level }} 级共 {{ total_items }} 项 ｜ 权重合计 {{ total_weight }}
+      {% if std %}{{ std.std_no }} {{ std.name }}{% else %}条款库未初始化{% endif %}
+      ｜ {{ level_label }}（第 {{ chapter }} 章）｜ 共 <strong>{{ total }}</strong> 条
+      （技术 {{ tech_count }} / 管理 {{ mgmt_count }}）
     </div>
   </div>
   <div class="actions">
-    <form method="get" style="display:flex;gap:6px;align-items:center">
-      <label class="small muted">等级</label>
-      <select name="level" onchange="this.form.submit()" style="padding:5px 8px">
-        {% for opt in level_options %}
-        <option value="{{ opt.code }}" {% if opt.code == level %}selected{% endif %}>{{ opt.code }} 级（{{ opt.count }} 项）</option>
-        {% endfor %}
-      </select>
-    </form>
     {% if caps.clause_admin %}
+    <a class="btn" href="{% url 'catalog_weights' %}?level={{ level }}">安全类权重</a>
     <a class="btn" href="{% url 'item_import_template' %}">下载导入模板</a>
     <a class="btn btn-primary" href="{% url 'catalog_item_import' %}">导入条款</a>
     {% else %}
@@ -28,71 +23,109 @@
   </div>
 </div>
 
-<div class="split">
-  <div class="card">
-    <div class="card-head"><h2>安全类与测评项</h2></div>
-    <div class="table-wrap">
-    <table class="table">
-      <thead><tr>
-        <th>编码</th><th>安全类</th><th>部分</th>
-        <th class="num">控制点</th><th class="num">测评项</th><th style="width:150px">权重（{{ level }} 级）</th><th></th>      </tr></thead>
-      <tbody>
-      {% for r in rows %}
-        <tr>
-          <td class="mono">{{ r.obj.code }}</td>
-          <td><a href="{% url 'catalog_class' r.obj.pk %}"><strong>{{ r.obj.name }}</strong></a></td>
-          <td>{% if r.obj.part == 'tech' %}<span class="badge badge-info">技术</span>{% else %}<span class="badge badge-na">管理</span>{% endif %}</td>
-          <td class="num">{{ r.controls }}</td>
-          <td class="num">{{ r.items }}</td>
-          {% if caps.clause_admin %}
-          <td><input form="weightform" type="text" name="w_{{ r.obj.pk }}" value="{{ r.weight }}"
-                     style="padding:4px 8px;font-size:12.5px"></td>
-          {% else %}
-          <td class="num">{{ r.weight }}</td>
-          {% endif %}
-          <td><a class="btn btn-sm" href="{% url 'catalog_class' r.obj.pk %}">查看</a></td>
-        </tr>
-      {% empty %}
-        <tr><td colspan="7" class="empty">条款库为空，请先执行 initdata 或导入条款</td></tr>
+<form class="filter-bar" method="get">
+  <div class="filter-field" style="flex:0 1 140px">
+    <label for="f-level">等级</label>
+    <select id="f-level" name="level" onchange="this.form.submit()">
+      {% for code, label in level_options %}
+      <option value="{{ code }}" {% if code == level %}selected{% endif %}>{{ label }}</option>
       {% endfor %}
-      </tbody>
-    </table>
-    </div>
-
-    {% if rows and caps.clause_admin %}
-    <form id="weightform" method="post" action="{% url 'weight_save' %}" class="actions" style="margin-top:12px">
-      {% csrf_token %}
-      <input type="hidden" name="level" value="{{ level }}">
-      <button class="btn btn-primary" type="submit">保存权重</button>
-      <span class="muted small">同一等级下权重合计须为 1.0000；变更只影响之后的重算</span>
-    </form>
-    {% endif %}
+    </select>
   </div>
-
-  <div class="card">
-    <h2>版本与等级</h2>
-    <table class="table">
-      <thead><tr><th>标准版本</th><th>状态</th><th>承继</th></tr></thead>
-      <tbody>
-      {% for v in versions %}
-        <tr><td class="small">{{ v.std_no }}<div class="muted">{{ v.name }}</div></td>
-          <td class="small">{{ v.get_status_display }}{% if v.is_current %} · 当前{% endif %}</td>
-          <td class="small">{{ v.supersedes.std_no|default:"—" }}</td></tr>
+  <div class="filter-field" style="flex:1 1 190px">
+    <label for="f-class">安全类</label>
+    <select id="f-class" name="class" onchange="this.form.submit()">
+      <option value="">全部</option>
+      {% for c in class_options %}
+      <option value="{{ c.pk }}" {% if class_id == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.disp_no }} {{ c.name }}</option>
       {% endfor %}
-      </tbody>
-    </table>
-    <p class="small muted">
-      内置一至四级要点摘编（一级 {{ level_counts.1 }} / 二级 {{ level_counts.2 }} /
-      三级 {{ level_counts.3 }} / 四级 {{ level_counts.4 }} 项），按「一款一项」拆分。
-      逐字原文与官方条款号由管理员通过 Excel 导入覆盖，导入按编码幂等 upsert。
-    </p>
-    <h3 style="margin-top:16px">编号规则</h3>
-    <p class="small mono">L{等级}-{类}-{控制点}-{序号}<br>例：L3-04-03-05</p>
-    <h3 style="margin-top:16px">版本承继</h3>
-    <p class="small muted">
-      标准版本带「草稿 / 现行 / 历史归档」状态与承继版本；条款行通过承继字段对应新旧版本，
-      各级独立编号、独立存行，不共用条款。
-    </p>
+    </select>
+  </div>
+  <div class="filter-field" style="flex:1 1 420px">
+    <label for="f-control">控制点</label>
+    <select id="f-control" name="control" onchange="this.form.submit()">
+      <option value="">全部</option>
+      {% for g in control_groups %}
+      <optgroup label="{{ g.cls.disp_no }} {{ g.cls.name }}">
+        {% for ct in g.controls %}
+        <option value="{{ ct.pk }}" {% if control_id == ct.pk|stringformat:"s" %}selected{% endif %}>{{ ct.disp_no }} {{ ct.name }}</option>
+        {% endfor %}
+      </optgroup>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="filter-field" style="flex:0 1 150px">
+    <label for="f-importance">重要程度</label>
+    <select id="f-importance" name="importance" onchange="this.form.submit()">
+      <option value="">全部</option>
+      <option value="key" {% if importance == 'key' %}selected{% endif %}>关键</option>
+      <option value="important" {% if importance == 'important' %}selected{% endif %}>重要</option>
+      <option value="normal" {% if importance == 'normal' %}selected{% endif %}>一般</option>
+    </select>
+  </div>
+  <div class="filter-field" style="flex:0 1 140px">
+    <label for="f-method">方式</label>
+    <select id="f-method" name="method" onchange="this.form.submit()">
+      <option value="">全部</option>
+      <option value="interview" {% if method == 'interview' %}selected{% endif %}>访谈</option>
+      <option value="check" {% if method == 'check' %}selected{% endif %}>检查</option>
+      <option value="test" {% if method == 'test' %}selected{% endif %}>测试</option>
+    </select>
+  </div>
+  <div class="filter-field" style="flex:1 1 420px">
+    <label for="f-q">关键词</label>
+    <input id="f-q" type="text" name="q" value="{{ q }}" placeholder="原文关键词 / 条款号 / 控制点">
+  </div>
+  <div class="filter-actions" style="margin-left:auto">
+    <a class="btn" href="{% url 'catalog_home' %}?level={{ level }}">重置</a>
+  </div>
+</form>
+
+<div class="card tight">
+  <div class="table-wrap">
+  <table class="table clause-table">
+    <thead><tr>
+      <th style="width:150px">控制点</th>
+      <th style="width:112px" class="nowrap">条款号</th>
+      <th style="width:66px" class="nowrap">程度</th>
+      <th>要求要点</th>
+      <th style="width:72px">方式</th>
+      <th style="width:72px"></th>
+    </tr></thead>
+    <tbody>
+    {% for s in sections %}
+      <tr class="cls-row">
+        <td colspan="6">
+          <span class="mono">{{ s.cls.disp_no }}</span> {{ s.cls.name }}
+          <span class="small muted" style="font-weight:400;margin-left:8px">
+            {{ s.cls.part_label }}部分 ｜ 控制点 {{ s.controls }}{% if s.controls != s.ctrl_total %} / {{ s.ctrl_total }}{% endif %} 个 ｜ {{ s.rows|length }} 条
+          </span>
+          <a class="link small" style="font-weight:400;margin-left:8px"
+             href="{% url 'catalog_class' s.cls.pk %}?level={{ level }}">单类视图</a>
+        </td>
+      </tr>
+      {% for r in s.rows %}
+      <tr>
+        <td>{{ r.control.name }}</td>
+        <td class="mono nowrap">{{ r.item.disp_no }}</td>
+        <td>
+          {% if r.item.importance == 'key' %}<span class="badge badge-key">关键</span>
+          {% elif r.item.importance == 'important' %}<span class="badge badge-important">重要</span>
+          {% else %}<span class="badge badge-normal">一般</span>{% endif %}
+        </td>
+        <td>
+          <span class="mono muted">{{ r.item.letter_no }}</span> {{ r.item.requirement }}
+          {% if r.item.title and r.item.title != r.item.requirement %}<div class="small muted">{{ r.item.title }}</div>{% endif %}
+        </td>
+        <td class="small">{{ r.item.method_label }}</td>
+        <td>{% if caps.clause_admin %}<a class="btn btn-sm" href="{% url 'item_edit' r.item.pk %}">编辑</a>{% else %}<span class="muted small">—</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    {% empty %}
+      <tr><td colspan="6" class="empty">没有符合条件的条款；可放宽「安全类 / 控制点 / 重要程度 / 方式 / 关键词」筛选</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
   </div>
 </div>
 {% endblock %}

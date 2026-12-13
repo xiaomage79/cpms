@@ -24,17 +24,6 @@
       </select>
     </div>
     <div class="form-row">
-      <label>所属应用 <span class="req">*</span></label>
-      <select name="app" id="id_app" required>
-        <option value="">— 先选单位 —</option>
-        {% for a in apps %}
-          <option value="{{ a.pk }}" data-unit="{{ a.unit_id }}"
-            {% if obj and obj.app_id == a.pk %}selected{% elif not obj and preset_app == a.pk|stringformat:"s" %}selected{% endif %}>{{ a.name }}（{{ a.code }}）</option>
-        {% endfor %}
-      </select>
-      <div class="hint">只列出所选单位下的应用；没有合适的可先去 <a class="link" href="{% url 'app_add' %}" target="_blank">应用管理</a> 新增</div>
-    </div>
-    <div class="form-row">
       <label>安全保护等级 <span style="color:#b91c1c">*</span></label>
       <select name="level">
         {% for lv in "234" %}
@@ -114,39 +103,5 @@
     <a class="btn" href="{% url 'system_list' %}">取消</a>
   </div>
 </form>
-{% endblock %}
-
-{% block scripts %}
-<script>
-(function () {
-  var unit = document.getElementById('id_unit');
-  var app = document.getElementById('id_app');
-  if (!unit || !app) return;
-
-  function sync(keepValue) {
-    var uid = unit.value;
-    var picked = keepValue ? app.value : '';
-    var first = null;
-    Array.prototype.forEach.call(app.options, function (opt) {
-      if (!opt.value) return;
-      var match = opt.dataset.unit === uid;
-      opt.hidden = !match;
-      opt.disabled = !match;
-      if (match && first === null) first = opt;
-    });
-    if (picked) {
-      var hit = Array.prototype.filter.call(app.options, function (o) {
-        return o.value === picked && !o.disabled;
-      })[0];
-      app.value = hit ? picked : (first ? first.value : '');
-    } else {
-      app.value = first ? first.value : '';
-    }
-  }
-
-  unit.addEventListener('change', function () { sync(false); });
-  sync(true);
-})();
-</script>
 {% endblock %}
 

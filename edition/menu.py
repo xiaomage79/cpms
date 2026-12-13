@@ -1,7 +1,10 @@
 """菜单注册表：单一数据源，按「版本能力 + 角色」过滤后注入模板。
 
-格式：(分组, 名称, url name, 角色集合, 所需能力或 None, 门禁路径前缀或 None)
+格式：(分组, 名称, url name, 角色集合, 所需能力或 None)
 门禁前缀用于路径中间件（未开放能力的 URL 直接 404）。
+
+本表只登记「静态」条目；运维中心下的安全类二级菜单由
+``core.context_processors`` 按现行标准版本追加（数量随条款库变化）。
 """
 from .capabilities import has
 from . import current_edition
@@ -10,24 +13,18 @@ from . import current_edition
 NAV = [
     ("工作台", "首页", "dashboard", {"admin", "assessor", "reviewer"}, None),
     ("工作台", "合规看板", "compliance_dashboard", {"admin", "assessor", "reviewer"}, "compliance_dashboard"),
-    ("测评中心", "测评任务", "assessment_list", {"admin", "assessor", "reviewer"}, None),
+    ("测评中心", "测评概况", "assessment_overview", {"admin", "assessor", "reviewer"}, None),
+    ("测评中心", "登记填报", "assessment_register", {"admin", "assessor"}, None),
     ("测评中心", "差距清单", "gap_list", {"admin", "assessor", "reviewer"}, None),
-    ("测评中心", "定级对象", "system_list", {"admin", "assessor"}, None),
     ("测评中心", "证据库", "evidence_list", {"admin", "assessor", "reviewer"}, None),
     ("测评中心", "备案管理", "filing_board", {"admin", "assessor"}, "filing_manage"),
-    ("管理中心", "制度管理", "policy_list", {"admin", "assessor", "reviewer"}, "management_hub"),
-    ("管理中心", "流程管理", "process_list", {"admin", "assessor", "reviewer"}, "management_hub"),
-    ("管理中心", "培训管理", "training_clauses", {"admin", "assessor", "reviewer"}, "management_hub"),
-    ("管理中心", "审计管理", "center_audit", {"admin", "assessor", "reviewer"}, "management_hub"),
-    ("管理中心", "应急管理", "center_emergency", {"admin", "assessor", "reviewer"}, "management_hub"),
-    ("管理中心", "安全管理", "center_security", {"admin", "assessor", "reviewer"}, "management_hub"),
-    ("管理中心", "人员管理", "staff_background", {"admin", "assessor", "reviewer"}, "management_hub"),
-    ("管理中心", "采购管理", "center_procurement", {"admin", "assessor", "reviewer"}, "management_hub"),
     ("信息中心", "法律法规", "law_list", {"admin", "assessor", "reviewer"}, None),
     ("信息中心", "行业标准", "standard_list", {"admin", "assessor", "reviewer"}, None),
+    ("基础数据", "测评单位", "unit_list", {"admin", "assessor"}, None),
+    ("基础数据", "定级对象", "system_list", {"admin", "assessor"}, None),
+    ("基础数据", "测评任务", "assessment_list", {"admin", "assessor", "reviewer"}, None),
     ("基础数据", "条款库", "catalog_home", {"admin", "assessor", "reviewer"}, "clause_read"),
-    ("系统管理", "单位管理", "unit_list", {"admin", "assessor"}, None),
-    ("系统管理", "应用管理", "app_list", {"admin", "assessor"}, None),
+    ("基础数据", "安全类权重", "catalog_weights", {"admin", "assessor"}, "clause_admin"),
     ("系统管理", "用户管理", "user_list", {"admin"}, None),
     ("系统管理", "角色管理", "role_list", {"admin"}, None),
     ("系统管理", "品牌设置", "brand_settings", {"admin"}, "brand"),
@@ -37,6 +34,10 @@ NAV = [
     ("系统管理", "许可证管理", "license_list", {"admin"}, "license_admin"),
     ("系统管理", "授权导入", "license_machine", {"admin"}, "license_import"),
 ]
+
+# 分组顺序：运维中心本身没有静态条目，其分组由安全类二级菜单撑起（V3.15），
+# 故顺序单独登记，visible/追加后按此排序
+GROUP_ORDER = ["工作台", "测评中心", "运维中心", "信息中心", "基础数据", "系统管理"]
 
 # 路径门禁：路径前缀 -> 所需能力（命中但能力未开放时：页面重定向、下载 404）
 GATE_PREFIXES = [

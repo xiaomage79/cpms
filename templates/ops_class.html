@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}{{ cls.name }} · 运维中心 · {{ site_name }}{% endblock %}
+{% block breadcrumb %}运维中心 / {{ cls.name }}{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-head">
+    <div>
+      <h1 style="margin-bottom:2px">{{ cls.name }}</h1>
+      <div class="muted small">
+        {{ cls.part_label }}部分 ｜ 控制点 {{ controls|length }} 个 ｜ {{ level_label }}
+        {% if std %}｜ {{ std.std_no }}{% endif %}
+      </div>
+    </div>
+    <div class="actions">
+      <form method="get" style="display:flex;gap:6px;align-items:center">
+        <label class="small muted nowrap">等级</label>
+        <select name="level" onchange="this.form.submit()" style="padding:5px 8px">
+          <option value="1" {% if level == '1' %}selected{% endif %}>一级</option>
+          <option value="2" {% if level == '2' %}selected{% endif %}>二级</option>
+          <option value="3" {% if level == '3' %}selected{% endif %}>三级</option>
+          <option value="4" {% if level == '4' %}selected{% endif %}>四级</option>
+        </select>
+      </form>
+      <a class="btn" href="{% url 'catalog_class' cls.pk %}?level={{ level }}">条款库视图</a>
+    </div>
+  </div>
+
+  {% if controls %}
+  <div class="tabs" role="tablist">
+    {% for c in controls %}
+    <button type="button" role="tab"
+            class="tab {% if c.pk == active_control_id %}active{% endif %}"
+            data-tab="ctrl-{{ c.pk }}">{{ c.name }}</button>
+    {% endfor %}
+  </div>
+
+  {% for c in controls %}
+  <div class="tab-panel {% if c.pk == active_control_id %}active{% endif %}" id="ctrl-{{ c.pk }}" role="tabpanel">
+    <div class="panel-empty">
+      <div class="panel-empty-title">{{ c.name }}</div>
+      <div class="small muted">该控制点的条款内容待接入，当前仅保留标签占位。</div>
+    </div>
+  </div>
+  {% endfor %}
+  {% else %}
+  <div class="empty">该安全类下暂无控制点</div>
+  {% endif %}
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+/* 控制点标签：同页切换，不刷新、不发请求（标签与面板一一对应，缺省选中第一个） */
+(function () {
+  var bar = document.querySelector('.tabs');
+  if (!bar) return;
+  var tabs = Array.prototype.slice.call(bar.querySelectorAll('.tab'));
+  function pick(tab) {
+    tabs.forEach(function (t) { t.classList.toggle('active', t === tab); });
+    document.querySelectorAll('.tab-panel').forEach(function (p) {
+      p.classList.toggle('active', p.id === tab.getAttribute('data-tab'));
+    });
+    try {
+      var url = new URL(window.location.href);
+      url.searchParams.set('c', tab.getAttribute('data-tab').replace('ctrl-', ''));
+      history.replaceState(null, '', url);
+    } catch (e) { /* 老浏览器忽略 */ }
+  }
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () { pick(tab); });
+  });
+})();
+</script>
+{% endblock %}

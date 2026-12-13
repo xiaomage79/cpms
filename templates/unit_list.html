@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block title %}单位管理 · {{ site_name }}{% endblock %}
-{% block breadcrumb %}<strong>系统管理</strong> / 单位管理{% endblock %}
+{% block title %}测评单位 · {{ site_name }}{% endblock %}
+{% block breadcrumb %}<strong>基础数据</strong> / 测评单位{% endblock %}
 {% block content %}
 <div class="card-head">
-  <h1>单位管理</h1>
+  <h1>测评单位</h1>
   <div class="actions">
     <a class="btn" href="{% url 'unit_import' %}">批量导入</a>
     <a class="btn btn-primary" href="{% url 'unit_add' %}">+ 新增单位</a>

@@ -19,6 +19,7 @@ urlpatterns = [
     path("filing/<int:pk>/document/", not_available, name="filing_document"),
 
     path("catalog/item/<int:pk>/edit/", not_available, name="item_edit"),
+    path("catalog/weights/", not_available, name="catalog_weights"),
     path("catalog/weights/save/", not_available, name="weight_save"),
     path("catalog/import/", not_available, name="catalog_item_import"),
     path("catalog/template/", not_available, name="item_import_template"),
